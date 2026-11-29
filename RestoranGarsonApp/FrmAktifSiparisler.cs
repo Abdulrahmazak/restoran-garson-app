@@ -105,7 +105,10 @@ namespace RestoranGarsonApp
                         INNER JOIN masalar m
                             ON o.masa_id = m.masa_id
                         WHERE
-                        -- Sadece hâlâ aktif olan oturumların siparişleri
+                        -- Sadece hâlâ aktif olan oturumların siparişleri.
+                        -- 'odendi' durumu (hesap kapatılırken FrmHesap
+                        -- yazar) aşağıdaki iki listede de yoktur; ödenmiş
+                        -- siparişler hiçbir aktif listede görünmez.
                         o.durum = 'aktif'
                         AND o.kapanis_tarihi IS NULL
                         AND
@@ -129,7 +132,7 @@ namespace RestoranGarsonApp
                             -- =====================================
                             -- HESAP
                             -- SEÇİLEN OTURUMUN ONAYLANMIŞ SİPARİŞLERİ
-                            -- onay_bekliyor ve iptal HARİÇ
+                            -- onay_bekliyor, iptal ve odendi HARİÇ
                             -- =====================================
                             (
                                 @oturumId IS NOT NULL
@@ -1275,6 +1278,9 @@ namespace RestoranGarsonApp
                 case "iptal":
                     return "İPTAL";
 
+                // Veritabanındaki değerle birebir aynı:
+                // CK_siparisler_durum kısıtında 'odendi' olarak tanımlı,
+                // FrmHesap hesap kapatırken bu değeri yazar.
                 case "odendi":
                     return "ÖDENDİ";
 
