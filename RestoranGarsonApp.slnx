@@ -1,6 +1,6 @@
 <Solution>
-  <Project Path="RestoranGarsonApp/RestoranGarsonApp.csproj" Id="cfb9995a-457e-4be7-89ec-3711c4973d4c" />
   <Folder Name="/Araclar/">
-    <Project Path="Araclar/SifreGecisAraci/SifreGecisAraci.csproj" />
+    <Project Path="Araclar/SifreGecisAraci/SifreGecisAraci.csproj" Id="6b7c2e4a-3f1d-4c8e-9a52-0d4e7f1b2c93" />
   </Folder>
+  <Project Path="RestoranGarsonApp/RestoranGarsonApp.csproj" Id="cfb9995a-457e-4be7-89ec-3711c4973d4c" />
 </Solution>
