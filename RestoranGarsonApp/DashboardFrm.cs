@@ -69,11 +69,17 @@ namespace RestoranGarsonApp
                     // 1. BEKLEYEN QR SİPARİŞLER
                     // =================================================
 
+                    // Kapanmış oturumlara ait siparişler sayılmaz
+                    // (QR ve aktif sipariş listelerindeki filtrenin aynısı).
                     string qrSorgu = @"
                         SELECT COUNT(*)
-                        FROM siparisler
-                        WHERE kaynak = 'qr'
-                          AND durum = 'onay_bekliyor'";
+                        FROM siparisler s
+                        INNER JOIN masa_oturumlari o
+                            ON s.oturum_id = o.oturum_id
+                        WHERE s.kaynak = 'qr'
+                          AND s.durum = 'onay_bekliyor'
+                          AND o.durum = 'aktif'
+                          AND o.kapanis_tarihi IS NULL";
 
                     using (SqlCommand qrKomut =
                         new SqlCommand(
@@ -138,12 +144,17 @@ namespace RestoranGarsonApp
                     // Her sipariş 1 kez sayılır.
                     // Ürün/detay sayısı dikkate alınmaz.
                     // SERVİS EDİLDİ olanlar sayılmaz.
+                    // Kapanmış oturumlara ait siparişler sayılmaz.
                     // =================================================
 
                     string hazirSorgu = @"
                         SELECT COUNT(*)
-                        FROM siparisler
-                        WHERE durum = 'hazir'";
+                        FROM siparisler s
+                        INNER JOIN masa_oturumlari o
+                            ON s.oturum_id = o.oturum_id
+                        WHERE s.durum = 'hazir'
+                          AND o.durum = 'aktif'
+                          AND o.kapanis_tarihi IS NULL";
 
                     using (SqlCommand hazirKomut =
                         new SqlCommand(
