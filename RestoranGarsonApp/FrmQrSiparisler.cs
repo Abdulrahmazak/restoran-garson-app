@@ -570,12 +570,26 @@ namespace RestoranGarsonApp
                 {
                     baglanti.Open();
 
+                    // Sadece hâlâ onay bekleyen (beklenen önceki durum)
+                    // ve oturumu hâlâ aktif olan QR siparişi güncellenir.
+                    // Hesap kapatma oturum satırını kilitlediği için,
+                    // aynı anda kapatılan bir hesapta bu sorgu kapanışı
+                    // bekler ve kapanmış oturumu görüp 0 satır döner.
                     string sorgu = @"
-                        UPDATE siparisler
-                        SET durum = @durum
-                        WHERE siparis_id = @siparisId
-                          AND kaynak = 'qr'
-                          AND durum = 'onay_bekliyor'";
+                        UPDATE s
+                        SET s.durum = @durum
+                        FROM siparisler s
+                        WHERE s.siparis_id = @siparisId
+                          AND s.kaynak = 'qr'
+                          AND s.durum = 'onay_bekliyor'
+                          AND EXISTS
+                          (
+                              SELECT 1
+                              FROM masa_oturumlari o
+                              WHERE o.oturum_id = s.oturum_id
+                                AND o.durum = 'aktif'
+                                AND o.kapanis_tarihi IS NULL
+                          )";
 
                     using (SqlCommand komut =
                         new SqlCommand(
@@ -596,10 +610,13 @@ namespace RestoranGarsonApp
                         if (etkilenen == 0)
                         {
                             MessageBox.Show(
-                                "Sipariş güncellenemedi.",
+                                "Bu masanın hesabı kapatılmış veya sipariş " +
+                                "durumu değişmiş, ekranı yenileyin.",
                                 "Uyarı",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Warning);
+
+                            QrSiparisleriGetir();
 
                             return;
                         }
