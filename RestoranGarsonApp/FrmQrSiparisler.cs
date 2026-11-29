@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using RestoranGarsonApp.Data;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
@@ -538,21 +539,20 @@ namespace RestoranGarsonApp
                 Convert.ToInt32(
                     buton.Tag);
 
-            DialogResult cevap =
-                MessageBox.Show(
-                    "Bu siparişi gerçekten reddetmek istiyor musunuz?",
-                    "Sipariş Reddet",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning);
+            // Ret, onay bekleyen siparişin iptalidir: aynı neden
+            // penceresi ve aynı iptal sorgusu kullanılır; neden,
+            // reddeden personel ve tarih kaydedilir. Bu ekranda
+            // sadece 'onay_bekliyor' siparişler listelenir.
+            bool yenile =
+                SiparisIptali.EkrandanIptalEt(
+                    this,
+                    siparisId,
+                    "onay_bekliyor");
 
-            if (cevap != DialogResult.Yes)
+            if (yenile)
             {
-                return;
+                QrSiparisleriGetir();
             }
-
-            SiparisDurumuDegistir(
-                siparisId,
-                "iptal");
         }
 
         // =====================================================
