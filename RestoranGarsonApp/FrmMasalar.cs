@@ -241,8 +241,19 @@ namespace RestoranGarsonApp
             }
 
             // =========================================
-            // MASA OTURUMU AÇ
+            // MASA OTURUMU AÇ (K7)
             // =========================================
+            // Tek transaction:
+            //  1) Masa yalnızca hâlâ 'bos' ise 'dolu' yapılır. Etkilenen
+            //     satır 0 ise masayı başka biri açmıştır: geri alınır.
+            //  2) Aynı masada aktif oturum yoksa yeni oturum eklenir.
+            // Herhangi bir adım başarısız olursa hepsi geri alınır.
+            // Veritabanındaki filtreli benzersiz indeks
+            // (Database/k7_tek_aktif_oturum.sql) ikinci aktif oturumu
+            // ayrıca engeller.
+
+            bool masaBaskasindaAcik = false;
+            bool aktifOturumVar = false;
 
             try
             {
@@ -251,93 +262,152 @@ namespace RestoranGarsonApp
                 {
                     baglanti.Open();
 
-                    // Aynı masada aktif oturum var mı?
-                    string kontrolSorgu = @"
-                        SELECT COUNT(*)
-                        FROM masa_oturumlari
-                        WHERE masa_id = @masaId
-                          AND durum = 'aktif'
-                          AND kapanis_tarihi IS NULL";
-
-                    using (SqlCommand kontrolKomut =
-                        new SqlCommand(
-                            kontrolSorgu,
-                            baglanti))
+                    using (SqlTransaction transaction =
+                        baglanti.BeginTransaction())
                     {
-                        kontrolKomut.Parameters.AddWithValue(
-                            "@masaId",
-                            masaId);
-
-                        int aktifOturum =
-                            Convert.ToInt32(
-                                kontrolKomut.ExecuteScalar());
-
-                        if (aktifOturum > 0)
+                        try
                         {
-                            MessageBox.Show(
-                                "Bu masada zaten aktif bir oturum var.",
-                                "Uyarı",
-                                MessageBoxButtons.OK,
-                                MessageBoxIcon.Warning);
+                            // =========================
+                            // 1) MASAYI DOLU YAP
+                            // =========================
 
-                            MasalariGetir();
+                            string masaGuncelleSorgu = @"
+                                UPDATE masalar
+                                SET durum = 'dolu'
+                                WHERE masa_id = @masaId
+                                  AND durum = 'bos'";
 
-                            return;
+                            int guncellenen;
+
+                            using (SqlCommand masaKomut =
+                                new SqlCommand(
+                                    masaGuncelleSorgu,
+                                    baglanti,
+                                    transaction))
+                            {
+                                masaKomut.Parameters.AddWithValue(
+                                    "@masaId",
+                                    masaId);
+
+                                guncellenen =
+                                    masaKomut.ExecuteNonQuery();
+                            }
+
+                            if (guncellenen == 0)
+                            {
+                                transaction.Rollback();
+
+                                masaBaskasindaAcik = true;
+                            }
+                            else
+                            {
+                                // =========================
+                                // AKTİF OTURUM KONTROLÜ
+                                // =========================
+                                // Masa satırı kilitliyken yapılır.
+
+                                string kontrolSorgu = @"
+                                    SELECT COUNT(*)
+                                    FROM masa_oturumlari WITH (UPDLOCK, HOLDLOCK)
+                                    WHERE masa_id = @masaId
+                                      AND durum = 'aktif'";
+
+                                using (SqlCommand kontrolKomut =
+                                    new SqlCommand(
+                                        kontrolSorgu,
+                                        baglanti,
+                                        transaction))
+                                {
+                                    kontrolKomut.Parameters.AddWithValue(
+                                        "@masaId",
+                                        masaId);
+
+                                    aktifOturumVar =
+                                        Convert.ToInt32(
+                                            kontrolKomut.ExecuteScalar()) > 0;
+                                }
+
+                                if (aktifOturumVar)
+                                {
+                                    transaction.Rollback();
+                                }
+                                else
+                                {
+                                    // =========================
+                                    // 2) OTURUMU EKLE
+                                    // =========================
+
+                                    string oturumSorgu = @"
+                                        INSERT INTO masa_oturumlari
+                                        (
+                                            masa_id,
+                                            acilis_tarihi,
+                                            kapanis_tarihi,
+                                            musteri_sayisi,
+                                            durum
+                                        )
+                                        VALUES
+                                        (
+                                            @masaId,
+                                            GETDATE(),
+                                            NULL,
+                                            @musteriSayisi,
+                                            'aktif'
+                                        )";
+
+                                    using (SqlCommand oturumKomut =
+                                        new SqlCommand(
+                                            oturumSorgu,
+                                            baglanti,
+                                            transaction))
+                                    {
+                                        oturumKomut.Parameters.AddWithValue(
+                                            "@masaId",
+                                            masaId);
+
+                                        oturumKomut.Parameters.AddWithValue(
+                                            "@musteriSayisi",
+                                            musteriSayisi);
+
+                                        oturumKomut.ExecuteNonQuery();
+                                    }
+
+                                    transaction.Commit();
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            transaction.Rollback();
+                            throw;
                         }
                     }
+                }
 
-                    // Yeni masa oturumu oluştur
-                    string oturumSorgu = @"
-                        INSERT INTO masa_oturumlari
-                        (
-                            masa_id,
-                            acilis_tarihi,
-                            kapanis_tarihi,
-                            musteri_sayisi,
-                            durum
-                        )
-                        VALUES
-                        (
-                            @masaId,
-                            GETDATE(),
-                            NULL,
-                            @musteriSayisi,
-                            'aktif'
-                        )";
+                if (masaBaskasindaAcik)
+                {
+                    MessageBox.Show(
+                        "Masa başka bir garson tarafından açılmış, ekranı yenileyin.",
+                        "Uyarı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
 
-                    using (SqlCommand oturumKomut =
-                        new SqlCommand(
-                            oturumSorgu,
-                            baglanti))
-                    {
-                        oturumKomut.Parameters.AddWithValue(
-                            "@masaId",
-                            masaId);
+                    MasalariGetir();
 
-                        oturumKomut.Parameters.AddWithValue(
-                            "@musteriSayisi",
-                            musteriSayisi);
+                    return;
+                }
 
-                        oturumKomut.ExecuteNonQuery();
-                    }
+                if (aktifOturumVar)
+                {
+                    MessageBox.Show(
+                        "Bu masada zaten aktif bir oturum var, ekranı yenileyin.",
+                        "Uyarı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
 
-                    // Masayı dolu yap
-                    string masaGuncelleSorgu = @"
-                        UPDATE masalar
-                        SET durum = 'dolu'
-                        WHERE masa_id = @masaId";
+                    MasalariGetir();
 
-                    using (SqlCommand masaKomut =
-                        new SqlCommand(
-                            masaGuncelleSorgu,
-                            baglanti))
-                    {
-                        masaKomut.Parameters.AddWithValue(
-                            "@masaId",
-                            masaId);
-
-                        masaKomut.ExecuteNonQuery();
-                    }
+                    return;
                 }
 
                 MessageBox.Show(
@@ -349,10 +419,22 @@ namespace RestoranGarsonApp
 
                 MasalariGetir();
             }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            {
+                // Benzersiz indeks ihlali: aynı anda başka biri bu masaya
+                // oturum açtı. Transaction zaten geri alındı.
+                MessageBox.Show(
+                    "Masa başka bir garson tarafından açılmış, ekranı yenileyin.",
+                    "Uyarı",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                MasalariGetir();
+            }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Masa açılırken hata oluştu:\n\n" +
+                    "Masa açılırken hata oluştu, hiçbir değişiklik kaydedilmedi:\n\n" +
                     ex.Message,
                     "Hata",
                     MessageBoxButtons.OK,
