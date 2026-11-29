@@ -255,7 +255,8 @@ namespace RestoranGarsonApp
             EventArgs e)
         {
             FrmHesap frmHesap =
-                new FrmHesap();
+                new FrmHesap(
+                    personelId);
 
             frmHesap.ShowDialog();
 
@@ -360,7 +361,8 @@ namespace RestoranGarsonApp
             EventArgs e)
         {
             FrmHesap frm =
-                new FrmHesap();
+                new FrmHesap(
+                    personelId);
 
             frm.ShowDialog();
 

@@ -1,16 +1,25 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using RestoranGarsonApp.Data;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
     public partial class FrmHesap : Form
     {
-        public FrmHesap()
+        // Ödemeyi alan personel: giriş yapan personel
+        // (Form1.GirisYapanPersonelId -> DashboardFrm -> FrmHesap).
+        private readonly int personelId;
+
+        public FrmHesap(int personelId)
         {
             InitializeComponent();
+
+            this.personelId = personelId;
         }
 
         // =====================================================
@@ -487,6 +496,16 @@ namespace RestoranGarsonApp
         // =====================================================
         // HESABI KAPAT
         // =====================================================
+        // Akış:
+        //  1) Oturumun güncel durumu okunur (aktif mi, açık sipariş
+        //     var mı, onaylı siparişlerin toplamı).
+        //  2) Toplam 0 ise "masa boş olarak kapatılacak" onayı alınır;
+        //     değilse nakit ödeme ekranı açılır.
+        //  3) Tek transaction içinde: oturum kapatılır (K5), açık
+        //     sipariş kontrolü yapılır (K6), toplam yeniden doğrulanır,
+        //     onaylı siparişler 'odendi' yapılır, ödeme kaydı yazılır
+        //     (toplam > 0 ise) ve masa boşaltılır. Herhangi bir adım
+        //     başarısız olursa hepsi geri alınır.
 
         private void HesapKapat_Click(
             object sender,
@@ -508,195 +527,592 @@ namespace RestoranGarsonApp
                 return;
             }
 
-            DialogResult cevap =
-                MessageBox.Show(
-                    "Masa " +
-                    bilgi.MasaNo +
-                    " hesabını kapatmak istiyor musunuz?\n\n" +
-                    "Toplam: " +
-                    bilgi.ToplamTutar.ToString(
-                        "0.00") +
-                    " ₺",
-                    "Hesabı Kapat",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-            if (cevap != DialogResult.Yes)
+            if (personelId <= 0)
             {
+                MessageBox.Show(
+                    "Giriş yapan personel bilgisi bulunamadı. " +
+                    "Uygulamayı kapatıp yeniden giriş yapın.",
+                    "Hata",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
                 return;
             }
 
             try
             {
-                bool hesapZatenKapali = false;
+                // =============================================
+                // 1) GÜNCEL DURUM
+                // =============================================
 
-                string acikSiparisler = "";
+                bool oturumAktif;
+                string acikSiparisler;
+                decimal toplam;
 
                 using (SqlConnection baglanti =
                     Veritabani.BaglantiOlustur())
                 {
                     baglanti.Open();
 
-                    // Oturumu kapatma ve masayı boşaltma
-                    // tek transaction içinde yapılır.
-                    using (SqlTransaction transaction =
-                        baglanti.BeginTransaction())
-                    {
-                        try
-                        {
-                            // =================================
-                            // OTURUMU KAPAT
-                            // =================================
+                    oturumAktif =
+                        OturumAktifMi(
+                            baglanti,
+                            bilgi.OturumId);
 
-                            string oturumSorgu = @"
-                                UPDATE masa_oturumlari
-                                SET
-                                    durum = 'kapandi',
-                                    kapanis_tarihi = GETDATE()
-                                WHERE oturum_id = @oturumId
-                                  AND durum = 'aktif'
-                                  AND kapanis_tarihi IS NULL";
+                    acikSiparisler =
+                        AcikSiparisleriGetir(
+                            baglanti,
+                            null,
+                            bilgi.OturumId);
 
-                            int kapananOturum;
-
-                            using (SqlCommand oturumKomut =
-                                new SqlCommand(
-                                    oturumSorgu,
-                                    baglanti,
-                                    transaction))
-                            {
-                                oturumKomut.Parameters.AddWithValue(
-                                    "@oturumId",
-                                    bilgi.OturumId);
-
-                                kapananOturum =
-                                    oturumKomut.ExecuteNonQuery();
-                            }
-
-                            // Oturum başka biri tarafından zaten
-                            // kapatılmışsa hiçbir şeye dokunma.
-                            if (kapananOturum == 0)
-                            {
-                                transaction.Rollback();
-
-                                hesapZatenKapali = true;
-                            }
-                            else
-                            {
-                                // =================================
-                                // AÇIK SİPARİŞ KONTROLÜ
-                                // =================================
-                                // Oturum satırı yukarıdaki UPDATE ile
-                                // kilitlendikten sonra, aynı transaction
-                                // içinde kontrol edilir.
-
-                                acikSiparisler =
-                                    AcikSiparisleriGetir(
-                                        baglanti,
-                                        transaction,
-                                        bilgi.OturumId);
-                            }
-
-                            if (kapananOturum > 0 &&
-                                acikSiparisler.Length > 0)
-                            {
-                                transaction.Rollback();
-                            }
-                            else if (kapananOturum > 0)
-                            {
-                                // =================================
-                                // MASAYI BOŞ YAP
-                                // =================================
-                                // Masada hâlâ aktif bir oturum varsa
-                                // (ör. yeni müşteri için açılmış)
-                                // masa boşaltılmaz.
-
-                                string masaSorgu = @"
-                                    UPDATE masalar
-                                    SET durum = 'bos'
-                                    WHERE masa_id = @masaId
-                                      AND NOT EXISTS
-                                      (
-                                          SELECT 1
-                                          FROM masa_oturumlari
-                                          WHERE masa_id = @masaId
-                                            AND durum = 'aktif'
-                                            AND kapanis_tarihi IS NULL
-                                      )";
-
-                                using (SqlCommand masaKomut =
-                                    new SqlCommand(
-                                        masaSorgu,
-                                        baglanti,
-                                        transaction))
-                                {
-                                    masaKomut.Parameters.AddWithValue(
-                                        "@masaId",
-                                        bilgi.MasaId);
-
-                                    masaKomut.ExecuteNonQuery();
-                                }
-
-                                transaction.Commit();
-                            }
-                        }
-                        catch
-                        {
-                            transaction.Rollback();
-                            throw;
-                        }
-                    }
+                    toplam =
+                        OdemeHesaplayici.ToplamHesapla(
+                            OnayliSiparisTutarlariniGetir(
+                                baglanti,
+                                null,
+                                bilgi.OturumId));
                 }
 
-                if (hesapZatenKapali)
+                if (!oturumAktif)
                 {
-                    MessageBox.Show(
-                        "Bu hesap zaten kapatılmış, ekranı yenileyin.",
-                        "Uyarı",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-
-                    HesaplariGetir();
+                    HesapZatenKapaliUyarisi();
 
                     return;
                 }
 
                 if (acikSiparisler.Length > 0)
                 {
-                    MessageBox.Show(
-                        "Masa " +
-                        bilgi.MasaNo +
-                        " hesabı kapatılamaz.\n\n" +
-                        "Bu masada henüz tamamlanmamış siparişler var:\n\n" +
-                        acikSiparisler +
-                        "\nSiparişleri servis edin, QR siparişlerini " +
-                        "onaylayın veya reddedin, ardından tekrar deneyin.",
-                        "Açık Sipariş Var",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
+                    AcikSiparisUyarisi(
+                        bilgi.MasaNo,
+                        acikSiparisler);
 
                     return;
                 }
 
-                MessageBox.Show(
-                    "Masa " +
-                    bilgi.MasaNo +
-                    " başarıyla kapatıldı.",
-                    "Hesap Kapatıldı",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                // =============================================
+                // 2) ONAY / ÖDEME EKRANI
+                // =============================================
+
+                OdemeKaydi odeme = null;
+
+                if (toplam == 0m)
+                {
+                    DialogResult cevap =
+                        MessageBox.Show(
+                            "Masa " +
+                            bilgi.MasaNo +
+                            " için onaylanmış sipariş yok (toplam " +
+                            OdemeHesaplayici.TutarYazisi(0m) +
+                            ").\n\n" +
+                            "Masa boş olarak kapatılacak, ödeme kaydı " +
+                            "yazılmayacak. Devam edilsin mi?",
+                            "Masa Boş Olarak Kapatılacak",
+                            MessageBoxButtons.YesNo,
+                            MessageBoxIcon.Question);
+
+                    if (cevap != DialogResult.Yes)
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    decimal kdvOrani;
+                    string ayarHatasi;
+
+                    if (!OdemeHesaplayici.KdvOraniniOku(
+                            out kdvOrani,
+                            out ayarHatasi))
+                    {
+                        MessageBox.Show(
+                            "Hesap kapatılamıyor:\n\n" +
+                            ayarHatasi,
+                            "Ayar Hatası",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error);
+
+                        return;
+                    }
+
+                    decimal kdvTutari =
+                        OdemeHesaplayici.KdvTutariHesapla(
+                            toplam,
+                            kdvOrani);
+
+                    using (FrmOdeme frmOdeme =
+                        new FrmOdeme(
+                            bilgi.MasaNo,
+                            toplam,
+                            kdvOrani,
+                            kdvTutari))
+                    {
+                        if (frmOdeme.ShowDialog(this) !=
+                            DialogResult.OK)
+                        {
+                            return;
+                        }
+
+                        odeme = new OdemeKaydi
+                        {
+                            ToplamTutar = toplam,
+                            KdvOrani = kdvOrani,
+                            KdvTutari = kdvTutari,
+                            AlinanTutar = frmOdeme.AlinanTutar,
+                            ParaUstu = frmOdeme.ParaUstu
+                        };
+                    }
+                }
+
+                // =============================================
+                // 3) TEK TRANSACTION
+                // =============================================
+
+                KapatmaSonucu sonuc =
+                    HesabiKapat(
+                        bilgi,
+                        toplam,
+                        odeme,
+                        out acikSiparisler);
+
+                switch (sonuc)
+                {
+                    case KapatmaSonucu.ZatenKapali:
+                        HesapZatenKapaliUyarisi();
+                        return;
+
+                    case KapatmaSonucu.AcikSiparisVar:
+                        AcikSiparisUyarisi(
+                            bilgi.MasaNo,
+                            acikSiparisler);
+                        return;
+
+                    case KapatmaSonucu.ToplamDegisti:
+                        MessageBox.Show(
+                            "Masa " +
+                            bilgi.MasaNo +
+                            " hesabının toplamı siz ödeme alırken değişti. " +
+                            "Hiçbir değişiklik yapılmadı.\n\n" +
+                            "Ekran yenilenecek, lütfen tekrar deneyin.",
+                            "Toplam Değişti",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning);
+
+                        HesaplariGetir();
+                        return;
+                }
+
+                if (odeme == null)
+                {
+                    MessageBox.Show(
+                        "Masa " +
+                        bilgi.MasaNo +
+                        " boş olarak kapatıldı.",
+                        "Hesap Kapatıldı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Masa " +
+                        bilgi.MasaNo +
+                        " başarıyla kapatıldı.\n\n" +
+                        "Toplam: " +
+                        OdemeHesaplayici.TutarYazisi(odeme.ToplamTutar) +
+                        "\nİçindeki KDV: " +
+                        OdemeHesaplayici.TutarYazisi(odeme.KdvTutari) +
+                        "\nAlınan: " +
+                        OdemeHesaplayici.TutarYazisi(odeme.AlinanTutar) +
+                        "\nPara üstü: " +
+                        OdemeHesaplayici.TutarYazisi(odeme.ParaUstu),
+                        "Hesap Kapatıldı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
 
                 HesaplariGetir();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Hesap kapatılırken hata oluştu:\n\n" +
+                    "Hesap kapatılırken hata oluştu. " +
+                    "Hiçbir değişiklik kaydedilmedi.\n\n" +
                     ex.Message,
                     "Hata",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+        }
+
+        // =====================================================
+        // HESAP KAPATMA TRANSACTION'I
+        // =====================================================
+
+        private KapatmaSonucu HesabiKapat(
+            HesapBilgisi bilgi,
+            decimal beklenenToplam,
+            OdemeKaydi odeme,
+            out string acikSiparisler)
+        {
+            acikSiparisler = "";
+
+            using (SqlConnection baglanti =
+                Veritabani.BaglantiOlustur())
+            {
+                baglanti.Open();
+
+                using (SqlTransaction transaction =
+                    baglanti.BeginTransaction())
+                {
+                    try
+                    {
+                        // =================================
+                        // (a) OTURUMU KAPAT (K5)
+                        // =================================
+
+                        string oturumSorgu = @"
+                            UPDATE masa_oturumlari
+                            SET
+                                durum = 'kapandi',
+                                kapanis_tarihi = GETDATE()
+                            WHERE oturum_id = @oturumId
+                              AND durum = 'aktif'
+                              AND kapanis_tarihi IS NULL";
+
+                        int kapananOturum;
+
+                        using (SqlCommand komut =
+                            new SqlCommand(
+                                oturumSorgu,
+                                baglanti,
+                                transaction))
+                        {
+                            komut.Parameters.AddWithValue(
+                                "@oturumId",
+                                bilgi.OturumId);
+
+                            kapananOturum =
+                                komut.ExecuteNonQuery();
+                        }
+
+                        // Oturum başka biri tarafından zaten
+                        // kapatılmışsa hiçbir şeye dokunma.
+                        if (kapananOturum == 0)
+                        {
+                            transaction.Rollback();
+
+                            return KapatmaSonucu.ZatenKapali;
+                        }
+
+                        // =================================
+                        // AÇIK SİPARİŞ KONTROLÜ (K6)
+                        // =================================
+                        // Oturum satırı yukarıdaki UPDATE ile
+                        // kilitlendikten sonra, aynı transaction
+                        // içinde kontrol edilir.
+
+                        acikSiparisler =
+                            AcikSiparisleriGetir(
+                                baglanti,
+                                transaction,
+                                bilgi.OturumId);
+
+                        if (acikSiparisler.Length > 0)
+                        {
+                            transaction.Rollback();
+
+                            return KapatmaSonucu.AcikSiparisVar;
+                        }
+
+                        // =================================
+                        // TOPLAMI YENİDEN DOĞRULA
+                        // =================================
+                        // Ödeme ekranında gösterilen toplam ile
+                        // kayda geçecek toplam aynı olmalı.
+
+                        List<decimal> kalemler =
+                            OnayliSiparisTutarlariniGetir(
+                                baglanti,
+                                transaction,
+                                bilgi.OturumId);
+
+                        decimal guncelToplam =
+                            OdemeHesaplayici.ToplamHesapla(
+                                kalemler);
+
+                        if (guncelToplam != beklenenToplam ||
+                            (odeme == null) != (guncelToplam == 0m))
+                        {
+                            transaction.Rollback();
+
+                            return KapatmaSonucu.ToplamDegisti;
+                        }
+
+                        if (odeme != null)
+                        {
+                            // =============================
+                            // (b) SİPARİŞLER ÖDENDİ
+                            // =============================
+
+                            string siparisSorgu = @"
+                                UPDATE siparisler
+                                SET durum = 'odendi'
+                                WHERE oturum_id = @oturumId
+                                  AND durum IN
+                                  (
+                                      'bekliyor',
+                                      'hazirlaniyor',
+                                      'hazir',
+                                      'servis_edildi'
+                                  )";
+
+                            using (SqlCommand komut =
+                                new SqlCommand(
+                                    siparisSorgu,
+                                    baglanti,
+                                    transaction))
+                            {
+                                komut.Parameters.AddWithValue(
+                                    "@oturumId",
+                                    bilgi.OturumId);
+
+                                int odenen =
+                                    komut.ExecuteNonQuery();
+
+                                if (odenen != kalemler.Count)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Ödendi yapılan sipariş sayısı (" +
+                                        odenen +
+                                        ") beklenenle (" +
+                                        kalemler.Count +
+                                        ") uyuşmuyor.");
+                                }
+                            }
+
+                            // =============================
+                            // (c) ÖDEME KAYDI
+                            // =============================
+                            // odemeler.oturum_id üzerindeki benzersiz
+                            // kısıt ikinci kaydı veritabanında da engeller.
+
+                            string odemeSorgu = @"
+                                INSERT INTO odemeler
+                                (
+                                    oturum_id,
+                                    toplam_tutar,
+                                    kdv_orani,
+                                    kdv_tutari,
+                                    odeme_yontemi,
+                                    alinan_tutar,
+                                    para_ustu,
+                                    personel_id
+                                )
+                                VALUES
+                                (
+                                    @oturumId,
+                                    @toplamTutar,
+                                    @kdvOrani,
+                                    @kdvTutari,
+                                    'nakit',
+                                    @alinanTutar,
+                                    @paraUstu,
+                                    @personelId
+                                )";
+
+                            using (SqlCommand komut =
+                                new SqlCommand(
+                                    odemeSorgu,
+                                    baglanti,
+                                    transaction))
+                            {
+                                komut.Parameters.AddWithValue(
+                                    "@oturumId",
+                                    bilgi.OturumId);
+
+                                DecimalParametre(komut, "@toplamTutar", 10, odeme.ToplamTutar);
+                                DecimalParametre(komut, "@kdvOrani", 5, odeme.KdvOrani);
+                                DecimalParametre(komut, "@kdvTutari", 10, odeme.KdvTutari);
+                                DecimalParametre(komut, "@alinanTutar", 10, odeme.AlinanTutar);
+                                DecimalParametre(komut, "@paraUstu", 10, odeme.ParaUstu);
+
+                                komut.Parameters.AddWithValue(
+                                    "@personelId",
+                                    personelId);
+
+                                komut.ExecuteNonQuery();
+                            }
+                        }
+
+                        // =================================
+                        // (d) MASAYI BOŞ YAP
+                        // =================================
+                        // Masada hâlâ aktif bir oturum varsa
+                        // (ör. yeni müşteri için açılmış)
+                        // masa boşaltılmaz.
+
+                        string masaSorgu = @"
+                            UPDATE masalar
+                            SET durum = 'bos'
+                            WHERE masa_id = @masaId
+                              AND NOT EXISTS
+                              (
+                                  SELECT 1
+                                  FROM masa_oturumlari
+                                  WHERE masa_id = @masaId
+                                    AND durum = 'aktif'
+                                    AND kapanis_tarihi IS NULL
+                              )";
+
+                        using (SqlCommand komut =
+                            new SqlCommand(
+                                masaSorgu,
+                                baglanti,
+                                transaction))
+                        {
+                            komut.Parameters.AddWithValue(
+                                "@masaId",
+                                bilgi.MasaId);
+
+                            komut.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+
+                        return KapatmaSonucu.Kapatildi;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        private static void DecimalParametre(
+            SqlCommand komut,
+            string ad,
+            byte hassasiyet,
+            decimal deger)
+        {
+            SqlParameter parametre =
+                komut.Parameters.Add(
+                    ad,
+                    SqlDbType.Decimal);
+
+            parametre.Precision = hassasiyet;
+            parametre.Scale = 2;
+            parametre.Value = deger;
+        }
+
+        // =====================================================
+        // OTURUM HÂLÂ AKTİF Mİ?
+        // =====================================================
+
+        private bool OturumAktifMi(
+            SqlConnection baglanti,
+            int oturumId)
+        {
+            string sorgu = @"
+                SELECT COUNT(*)
+                FROM masa_oturumlari
+                WHERE oturum_id = @oturumId
+                  AND durum = 'aktif'
+                  AND kapanis_tarihi IS NULL";
+
+            using (SqlCommand komut =
+                new SqlCommand(
+                    sorgu,
+                    baglanti))
+            {
+                komut.Parameters.AddWithValue(
+                    "@oturumId",
+                    oturumId);
+
+                return Convert.ToInt32(
+                    komut.ExecuteScalar()) > 0;
+            }
+        }
+
+        // =====================================================
+        // ONAYLI SİPARİŞ TUTARLARI
+        // =====================================================
+        // Hesaba sadece onaylanmış siparişler girer (K4):
+        // onay_bekliyor, iptal ve odendi dahil edilmez.
+        // Transaction içinde çağrıldığında satırlar kilitlenir.
+
+        private List<decimal> OnayliSiparisTutarlariniGetir(
+            SqlConnection baglanti,
+            SqlTransaction transaction,
+            int oturumId)
+        {
+            List<decimal> tutarlar =
+                new List<decimal>();
+
+            string sorgu = @"
+                SELECT toplam_tutar
+                FROM siparisler WITH (UPDLOCK, HOLDLOCK)
+                WHERE oturum_id = @oturumId
+                  AND durum IN
+                  (
+                      'bekliyor',
+                      'hazirlaniyor',
+                      'hazir',
+                      'servis_edildi'
+                  )";
+
+            using (SqlCommand komut =
+                new SqlCommand(
+                    sorgu,
+                    baglanti,
+                    transaction))
+            {
+                komut.Parameters.AddWithValue(
+                    "@oturumId",
+                    oturumId);
+
+                using (SqlDataReader okuyucu =
+                    komut.ExecuteReader())
+                {
+                    while (okuyucu.Read())
+                    {
+                        tutarlar.Add(
+                            Convert.ToDecimal(
+                                okuyucu["toplam_tutar"]));
+                    }
+                }
+            }
+
+            return tutarlar;
+        }
+
+        private void HesapZatenKapaliUyarisi()
+        {
+            MessageBox.Show(
+                "Bu hesap zaten kapatılmış, ekranı yenileyin.",
+                "Uyarı",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+
+            HesaplariGetir();
+        }
+
+        private void AcikSiparisUyarisi(
+            string masaNo,
+            string acikSiparisler)
+        {
+            MessageBox.Show(
+                "Masa " +
+                masaNo +
+                " hesabı kapatılamaz.\n\n" +
+                "Bu masada henüz tamamlanmamış siparişler var:\n\n" +
+                acikSiparisler +
+                "\nSiparişleri servis edin, QR siparişlerini " +
+                "onaylayın veya reddedin, ardından tekrar deneyin.",
+                "Açık Sipariş Var",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
         }
 
         // =====================================================
@@ -807,5 +1223,30 @@ namespace RestoranGarsonApp
         public string MasaNo { get; set; }
 
         public decimal ToplamTutar { get; set; }
+    }
+
+    // =========================================================
+    // ÖDEME KAYDI (odemeler tablosuna yazılacak değerler)
+    // =========================================================
+
+    public class OdemeKaydi
+    {
+        public decimal ToplamTutar { get; set; }
+
+        public decimal KdvOrani { get; set; }
+
+        public decimal KdvTutari { get; set; }
+
+        public decimal AlinanTutar { get; set; }
+
+        public decimal ParaUstu { get; set; }
+    }
+
+    public enum KapatmaSonucu
+    {
+        Kapatildi,
+        ZatenKapali,
+        AcikSiparisVar,
+        ToplamDegisti
     }
 }

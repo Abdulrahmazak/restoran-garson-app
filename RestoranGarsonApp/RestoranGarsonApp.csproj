@@ -216,6 +216,9 @@
     <Compile Include="FrmHesap.Designer.cs">
       <DependentUpon>FrmHesap.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmOdeme.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FrmMasaAc.cs">
       <SubType>Form</SubType>
     </Compile>
