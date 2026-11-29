@@ -7,6 +7,11 @@ namespace RestoranGarsonApp
 {
     public partial class Form1 : Form
     {
+        // Başarılı girişten sonra Program.Main tarafından okunur.
+        public int GirisYapanPersonelId { get; private set; }
+
+        public string GirisYapanAdSoyad { get; private set; } = "";
+
         public Form1()
         {
             InitializeComponent();
@@ -71,20 +76,15 @@ namespace RestoranGarsonApp
                                     okuyucu["ad_soyad"]
                                         .ToString() ?? "";
 
-                                DashboardFrm dashboard =
-                                    new DashboardFrm(
-                                        personelId,
-                                        adSoyad);
+                                // Giriş formu Dashboard'u kendisi açmaz;
+                                // sadece sonucu bildirip kapanır.
+                                // Dashboard'u Program.Main açar
+                                // (bkz. Program.cs).
+                                GirisYapanPersonelId = personelId;
+                                GirisYapanAdSoyad = adSoyad;
 
-                                // Dashboard kapanınca (X ile de olsa)
-                                // gizli giriş formu da kapansın ki
-                                // uygulama arka planda açık kalmasın.
-                                dashboard.FormClosed +=
-                                    (s, args) => this.Close();
-
-                                dashboard.Show();
-
-                                this.Hide();
+                                this.DialogResult = DialogResult.OK;
+                                this.Close();
                             }
                             else
                             {

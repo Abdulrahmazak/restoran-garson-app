@@ -173,7 +173,10 @@ namespace RestoranGarsonApp
             object sender,
             EventArgs e)
         {
-            Application.Exit();
+            // Dashboard ana formdur (Program.Main);
+            // kapanması uygulamayı sonlandırır. X ile kapatmakla
+            // aynı yoldan geçsin diye Application.Exit yerine Close.
+            this.Close();
         }
 
         // =====================================================
