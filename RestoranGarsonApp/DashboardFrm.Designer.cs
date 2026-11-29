@@ -32,6 +32,7 @@
             this.kryptonContextMenu1 = new Krypton.Toolkit.KryptonContextMenu();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.btnCikis = new System.Windows.Forms.Button();
+            this.btnUrunYonetimi = new System.Windows.Forms.Button();
             this.lblGarson = new System.Windows.Forms.Label();
             this.lblBaslik = new System.Windows.Forms.Label();
             this.lblQrBaslik = new System.Windows.Forms.Label();
@@ -53,6 +54,7 @@
             // 
             this.groupBox1.BackColor = System.Drawing.Color.Gainsboro;
             this.groupBox1.Controls.Add(this.btnCikis);
+            this.groupBox1.Controls.Add(this.btnUrunYonetimi);
             this.groupBox1.Controls.Add(this.lblGarson);
             this.groupBox1.Controls.Add(this.lblBaslik);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Top;
@@ -75,7 +77,18 @@
             this.btnCikis.Text = "Çıkış";
             this.btnCikis.UseVisualStyleBackColor = true;
             this.btnCikis.Click += new System.EventHandler(this.btnCikis_Click);
-            // 
+            //
+            // btnUrunYonetimi
+            //
+            this.btnUrunYonetimi.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnUrunYonetimi.Location = new System.Drawing.Point(330, 12);
+            this.btnUrunYonetimi.Name = "btnUrunYonetimi";
+            this.btnUrunYonetimi.Size = new System.Drawing.Size(200, 46);
+            this.btnUrunYonetimi.TabIndex = 2;
+            this.btnUrunYonetimi.Text = "Ürün Yönetimi";
+            this.btnUrunYonetimi.UseVisualStyleBackColor = true;
+            this.btnUrunYonetimi.Click += new System.EventHandler(this.btnUrunYonetimi_Click);
+            //
             // lblGarson
             // 
             this.lblGarson.AutoSize = true;
@@ -271,6 +284,7 @@
         private Krypton.Toolkit.KryptonContextMenu kryptonContextMenu1;
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.Button btnCikis;
+        private System.Windows.Forms.Button btnUrunYonetimi;
         private System.Windows.Forms.Label lblGarson;
         private System.Windows.Forms.Label lblBaslik;
         private System.Windows.Forms.Label lblQrBaslik;

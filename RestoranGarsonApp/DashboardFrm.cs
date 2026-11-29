@@ -177,6 +177,24 @@ namespace RestoranGarsonApp
         }
 
         // =====================================================
+        // ÜRÜN YÖNETİMİ - BUTTON
+        // =====================================================
+        // NOT: Rol kontrolü henüz yok (sonraki parti).
+
+        private void btnUrunYonetimi_Click(
+            object sender,
+            EventArgs e)
+        {
+            using (FrmUrunYonetimi frm =
+                new FrmUrunYonetimi())
+            {
+                frm.ShowDialog();
+            }
+
+            SayilariGetir();
+        }
+
+        // =====================================================
         // MASALAR - PANEL
         // =====================================================
 

@@ -76,6 +76,12 @@ namespace RestoranGarsonApp
                                         personelId,
                                         adSoyad);
 
+                                // Dashboard kapanınca (X ile de olsa)
+                                // gizli giriş formu da kapansın ki
+                                // uygulama arka planda açık kalmasın.
+                                dashboard.FormClosed +=
+                                    (s, args) => this.Close();
+
                                 dashboard.Show();
 
                                 this.Hide();
