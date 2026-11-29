@@ -50,6 +50,9 @@ namespace RestoranGarsonApp
                             ON o.masa_id = m.masa_id
                         WHERE s.kaynak = 'qr'
                           AND s.durum = 'onay_bekliyor'
+                          -- Kapanmış oturumlara ait QR siparişleri listelenmez.
+                          AND o.durum = 'aktif'
+                          AND o.kapanis_tarihi IS NULL
                         ORDER BY s.siparis_tarihi ASC";
 
                     using (SqlCommand komut =

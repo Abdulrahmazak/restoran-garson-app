@@ -105,6 +105,10 @@ namespace RestoranGarsonApp
                         INNER JOIN masalar m
                             ON o.masa_id = m.masa_id
                         WHERE
+                        -- Sadece hâlâ aktif olan oturumların siparişleri
+                        o.durum = 'aktif'
+                        AND o.kapanis_tarihi IS NULL
+                        AND
                         (
                             -- =====================================
                             -- DASHBOARD

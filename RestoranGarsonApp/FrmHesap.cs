@@ -530,6 +530,8 @@ namespace RestoranGarsonApp
             {
                 bool hesapZatenKapali = false;
 
+                string acikSiparisler = "";
+
                 using (SqlConnection baglanti =
                     Veritabani.BaglantiOlustur())
                 {
@@ -580,6 +582,27 @@ namespace RestoranGarsonApp
                                 hesapZatenKapali = true;
                             }
                             else
+                            {
+                                // =================================
+                                // AÇIK SİPARİŞ KONTROLÜ
+                                // =================================
+                                // Oturum satırı yukarıdaki UPDATE ile
+                                // kilitlendikten sonra, aynı transaction
+                                // içinde kontrol edilir.
+
+                                acikSiparisler =
+                                    AcikSiparisleriGetir(
+                                        baglanti,
+                                        transaction,
+                                        bilgi.OturumId);
+                            }
+
+                            if (kapananOturum > 0 &&
+                                acikSiparisler.Length > 0)
+                            {
+                                transaction.Rollback();
+                            }
+                            else if (kapananOturum > 0)
                             {
                                 // =================================
                                 // MASAYI BOŞ YAP
@@ -638,6 +661,23 @@ namespace RestoranGarsonApp
                     return;
                 }
 
+                if (acikSiparisler.Length > 0)
+                {
+                    MessageBox.Show(
+                        "Masa " +
+                        bilgi.MasaNo +
+                        " hesabı kapatılamaz.\n\n" +
+                        "Bu masada henüz tamamlanmamış siparişler var:\n\n" +
+                        acikSiparisler +
+                        "\nSiparişleri servis edin, QR siparişlerini " +
+                        "onaylayın veya reddedin, ardından tekrar deneyin.",
+                        "Açık Sipariş Var",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    return;
+                }
+
                 MessageBox.Show(
                     "Masa " +
                     bilgi.MasaNo +
@@ -656,6 +696,100 @@ namespace RestoranGarsonApp
                     "Hata",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+            }
+        }
+
+        // =====================================================
+        // OTURUMDAKİ AÇIK SİPARİŞLER
+        // =====================================================
+        // bekliyor / hazirlaniyor / hazir / onay_bekliyor
+        // durumundaki siparişleri satır satır döndürür.
+        // Açık sipariş yoksa boş string döner.
+
+        private string AcikSiparisleriGetir(
+            SqlConnection baglanti,
+            SqlTransaction transaction,
+            int oturumId)
+        {
+            string sonuc = "";
+
+            string sorgu = @"
+                SELECT
+                    siparis_id,
+                    durum,
+                    siparis_tarihi
+                FROM siparisler
+                WHERE oturum_id = @oturumId
+                  AND durum IN
+                  (
+                      'bekliyor',
+                      'hazirlaniyor',
+                      'hazir',
+                      'onay_bekliyor'
+                  )
+                ORDER BY siparis_id";
+
+            using (SqlCommand komut =
+                new SqlCommand(
+                    sorgu,
+                    baglanti,
+                    transaction))
+            {
+                komut.Parameters.AddWithValue(
+                    "@oturumId",
+                    oturumId);
+
+                using (SqlDataReader okuyucu =
+                    komut.ExecuteReader())
+                {
+                    while (okuyucu.Read())
+                    {
+                        int siparisId =
+                            Convert.ToInt32(
+                                okuyucu["siparis_id"]);
+
+                        string durum =
+                            okuyucu["durum"].ToString() ?? "";
+
+                        DateTime tarih =
+                            Convert.ToDateTime(
+                                okuyucu["siparis_tarihi"]);
+
+                        sonuc +=
+                            "• Sipariş #" +
+                            siparisId +
+                            " - " +
+                            AcikDurumYazisi(durum) +
+                            " (" +
+                            tarih.ToString("HH:mm") +
+                            ")" +
+                            Environment.NewLine;
+                    }
+                }
+            }
+
+            return sonuc;
+        }
+
+        private string AcikDurumYazisi(
+            string durum)
+        {
+            switch (durum)
+            {
+                case "bekliyor":
+                    return "BEKLİYOR";
+
+                case "hazirlaniyor":
+                    return "HAZIRLANIYOR";
+
+                case "hazir":
+                    return "HAZIR (servis edilmedi)";
+
+                case "onay_bekliyor":
+                    return "QR - ONAY BEKLİYOR";
+
+                default:
+                    return durum.ToUpper();
             }
         }
     }
