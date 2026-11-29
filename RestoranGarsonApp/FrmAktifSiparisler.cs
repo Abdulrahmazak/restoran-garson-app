@@ -670,8 +670,14 @@ namespace RestoranGarsonApp
                 hazirlaniyor.Cursor =
                     Cursors.Hand;
 
+                // Kartın ekrana çizildiği andaki durum da
+                // taşınır (K8: bayat ekran koruması).
                 hazirlaniyor.Tag =
-                    siparisId;
+                    new SiparisButonBilgisi
+                    {
+                        SiparisId = siparisId,
+                        MevcutDurum = durum
+                    };
 
                 hazirlaniyor.Click +=
                     Hazirlaniyor_Click;
@@ -711,7 +717,11 @@ namespace RestoranGarsonApp
                     Cursors.Hand;
 
                 hazir.Tag =
-                    siparisId;
+                    new SiparisButonBilgisi
+                    {
+                        SiparisId = siparisId,
+                        MevcutDurum = durum
+                    };
 
                 hazir.Click +=
                     Hazir_Click;
@@ -757,7 +767,11 @@ namespace RestoranGarsonApp
                     Cursors.Hand;
 
                 hazir.Tag =
-                    siparisId;
+                    new SiparisButonBilgisi
+                    {
+                        SiparisId = siparisId,
+                        MevcutDurum = durum
+                    };
 
                 hazir.Click +=
                     Hazir_Click;
@@ -967,12 +981,17 @@ namespace RestoranGarsonApp
                 return;
             }
 
-            int siparisId =
-                Convert.ToInt32(
-                    buton.Tag);
+            SiparisButonBilgisi bilgi =
+                buton.Tag as SiparisButonBilgisi;
+
+            if (bilgi == null)
+            {
+                return;
+            }
 
             SiparisDurumunuGuncelle(
-                siparisId,
+                bilgi.SiparisId,
+                bilgi.MevcutDurum,
                 "hazirlaniyor");
         }
 
@@ -992,12 +1011,17 @@ namespace RestoranGarsonApp
                 return;
             }
 
-            int siparisId =
-                Convert.ToInt32(
-                    buton.Tag);
+            SiparisButonBilgisi bilgi =
+                buton.Tag as SiparisButonBilgisi;
+
+            if (bilgi == null)
+            {
+                return;
+            }
 
             SiparisDurumunuGuncelle(
-                siparisId,
+                bilgi.SiparisId,
+                bilgi.MevcutDurum,
                 "hazir");
         }
 
@@ -1101,10 +1125,13 @@ namespace RestoranGarsonApp
 
         private void SiparisDurumunuGuncelle(
             int siparisId,
+            string beklenenOncekiDurum,
             string yeniDurum)
         {
             try
             {
+                bool durumDegismis = false;
+
                 using (SqlConnection baglanti =
                     Veritabani.BaglantiOlustur())
                 {
@@ -1119,10 +1146,16 @@ namespace RestoranGarsonApp
                             // SİPARİŞİN ANA DURUMU
                             // =========================================
 
+                            // Sadece sipariş hâlâ ekranda görülen
+                            // durumdaysa güncellenir. Başka biri
+                            // durumu değiştirdiyse 0 satır etkilenir.
                             string siparisSorgu = @"
                                 UPDATE siparisler
                                 SET durum = @durum
-                                WHERE siparis_id = @siparisId";
+                                WHERE siparis_id = @siparisId
+                                  AND durum = @beklenenOncekiDurum";
+
+                            int etkilenenSatir;
 
                             using (SqlCommand komut =
                                 new SqlCommand(
@@ -1138,40 +1171,54 @@ namespace RestoranGarsonApp
                                     "@siparisId",
                                     siparisId);
 
-                                komut.ExecuteNonQuery();
+                                komut.Parameters.AddWithValue(
+                                    "@beklenenOncekiDurum",
+                                    beklenenOncekiDurum);
+
+                                etkilenenSatir =
+                                    komut.ExecuteNonQuery();
                             }
 
-                            // =========================================
-                            // MUTFAK DURUMU
-                            // =========================================
-                            // BEKLİYOR / HAZIRLANIYOR / HAZIR
-                            // aşamalarında sipariş detayları da
-                            // birlikte güncellenir.
-                            // =========================================
-
-                            string detaySorgu = @"
-                                UPDATE siparis_detay
-                                SET mutfak_durumu = @durum
-                                WHERE siparis_id = @siparisId";
-
-                            using (SqlCommand komut =
-                                new SqlCommand(
-                                    detaySorgu,
-                                    baglanti,
-                                    transaction))
+                            if (etkilenenSatir == 0)
                             {
-                                komut.Parameters.AddWithValue(
-                                    "@durum",
-                                    yeniDurum);
+                                transaction.Rollback();
 
-                                komut.Parameters.AddWithValue(
-                                    "@siparisId",
-                                    siparisId);
-
-                                komut.ExecuteNonQuery();
+                                durumDegismis = true;
                             }
+                            else
+                            {
+                                // =========================================
+                                // MUTFAK DURUMU
+                                // =========================================
+                                // BEKLİYOR / HAZIRLANIYOR / HAZIR
+                                // aşamalarında sipariş detayları da
+                                // birlikte güncellenir.
+                                // =========================================
 
-                            transaction.Commit();
+                                string detaySorgu = @"
+                                    UPDATE siparis_detay
+                                    SET mutfak_durumu = @durum
+                                    WHERE siparis_id = @siparisId";
+
+                                using (SqlCommand komut =
+                                    new SqlCommand(
+                                        detaySorgu,
+                                        baglanti,
+                                        transaction))
+                                {
+                                    komut.Parameters.AddWithValue(
+                                        "@durum",
+                                        yeniDurum);
+
+                                    komut.Parameters.AddWithValue(
+                                        "@siparisId",
+                                        siparisId);
+
+                                    komut.ExecuteNonQuery();
+                                }
+
+                                transaction.Commit();
+                            }
                         }
                         catch
                         {
@@ -1180,6 +1227,15 @@ namespace RestoranGarsonApp
                             throw;
                         }
                     }
+                }
+
+                if (durumDegismis)
+                {
+                    MessageBox.Show(
+                        "Sipariş durumu başka biri tarafından değiştirilmiş, ekranı yenileyin.",
+                        "Uyarı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                 }
 
                 AktifSiparisleriGetir();
@@ -1277,5 +1333,18 @@ namespace RestoranGarsonApp
         public decimal AraToplam { get; set; }
 
         public string MutfakDurumu { get; set; }
+    }
+
+    // =========================================================
+    // DURUM BUTONU BİLGİSİ
+    // =========================================================
+    // Butonun bağlı olduğu sipariş ve kartın çizildiği andaki
+    // durum. Güncellemede "beklenen önceki durum" olarak kullanılır.
+
+    public class SiparisButonBilgisi
+    {
+        public int SiparisId { get; set; }
+
+        public string MevcutDurum { get; set; }
     }
 }
