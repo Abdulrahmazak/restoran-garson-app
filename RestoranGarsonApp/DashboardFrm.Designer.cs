@@ -54,7 +54,6 @@
             // 
             this.groupBox1.BackColor = System.Drawing.Color.Gainsboro;
             this.groupBox1.Controls.Add(this.btnCikis);
-            this.groupBox1.Controls.Add(this.btnUrunYonetimi);
             this.groupBox1.Controls.Add(this.lblGarson);
             this.groupBox1.Controls.Add(this.lblBaslik);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Top;
@@ -77,18 +76,18 @@
             this.btnCikis.Text = "Çıkış";
             this.btnCikis.UseVisualStyleBackColor = true;
             this.btnCikis.Click += new System.EventHandler(this.btnCikis_Click);
-            //
+            // 
             // btnUrunYonetimi
-            //
+            // 
             this.btnUrunYonetimi.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnUrunYonetimi.Location = new System.Drawing.Point(330, 12);
+            this.btnUrunYonetimi.Location = new System.Drawing.Point(657, 300);
             this.btnUrunYonetimi.Name = "btnUrunYonetimi";
-            this.btnUrunYonetimi.Size = new System.Drawing.Size(200, 46);
+            this.btnUrunYonetimi.Size = new System.Drawing.Size(183, 63);
             this.btnUrunYonetimi.TabIndex = 2;
             this.btnUrunYonetimi.Text = "Ürün Yönetimi";
             this.btnUrunYonetimi.UseVisualStyleBackColor = true;
             this.btnUrunYonetimi.Click += new System.EventHandler(this.btnUrunYonetimi_Click);
-            //
+            // 
             // lblGarson
             // 
             this.lblGarson.AutoSize = true;
@@ -225,7 +224,7 @@
             // btnQrSiparisler
             // 
             this.btnQrSiparisler.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnQrSiparisler.Location = new System.Drawing.Point(542, 237);
+            this.btnQrSiparisler.Location = new System.Drawing.Point(403, 237);
             this.btnQrSiparisler.Name = "btnQrSiparisler";
             this.btnQrSiparisler.Size = new System.Drawing.Size(185, 70);
             this.btnQrSiparisler.TabIndex = 1;
@@ -236,7 +235,7 @@
             // btnHesap
             // 
             this.btnHesap.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnHesap.Location = new System.Drawing.Point(542, 365);
+            this.btnHesap.Location = new System.Drawing.Point(403, 365);
             this.btnHesap.Name = "btnHesap";
             this.btnHesap.Size = new System.Drawing.Size(185, 70);
             this.btnHesap.TabIndex = 1;
@@ -252,6 +251,7 @@
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(43)))), ((int)(((byte)(49)))));
             this.ClientSize = new System.Drawing.Size(975, 524);
             this.Controls.Add(this.btnHesap);
+            this.Controls.Add(this.btnUrunYonetimi);
             this.Controls.Add(this.btnQrSiparisler);
             this.Controls.Add(this.btnSiparisler);
             this.Controls.Add(this.btnMasalar);
