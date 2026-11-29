@@ -617,34 +617,10 @@ namespace RestoranGarsonApp
                 }
                 else
                 {
-                    decimal kdvOrani;
-                    string ayarHatasi;
-
-                    if (!OdemeHesaplayici.KdvOraniniOku(
-                            out kdvOrani,
-                            out ayarHatasi))
-                    {
-                        MessageBox.Show(
-                            "Hesap kapatılamıyor:\n\n" +
-                            ayarHatasi,
-                            "Ayar Hatası",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error);
-
-                        return;
-                    }
-
-                    decimal kdvTutari =
-                        OdemeHesaplayici.KdvTutariHesapla(
-                            toplam,
-                            kdvOrani);
-
                     using (FrmOdeme frmOdeme =
                         new FrmOdeme(
                             bilgi.MasaNo,
-                            toplam,
-                            kdvOrani,
-                            kdvTutari))
+                            toplam))
                     {
                         if (frmOdeme.ShowDialog(this) !=
                             DialogResult.OK)
@@ -655,8 +631,6 @@ namespace RestoranGarsonApp
                         odeme = new OdemeKaydi
                         {
                             ToplamTutar = toplam,
-                            KdvOrani = kdvOrani,
-                            KdvTutari = kdvTutari,
                             AlinanTutar = frmOdeme.AlinanTutar,
                             ParaUstu = frmOdeme.ParaUstu
                         };
@@ -719,8 +693,6 @@ namespace RestoranGarsonApp
                         " başarıyla kapatıldı.\n\n" +
                         "Toplam: " +
                         OdemeHesaplayici.TutarYazisi(odeme.ToplamTutar) +
-                        "\nİçindeki KDV: " +
-                        OdemeHesaplayici.TutarYazisi(odeme.KdvTutari) +
                         "\nAlınan: " +
                         OdemeHesaplayici.TutarYazisi(odeme.AlinanTutar) +
                         "\nPara üstü: " +
@@ -901,8 +873,6 @@ namespace RestoranGarsonApp
                                 (
                                     oturum_id,
                                     toplam_tutar,
-                                    kdv_orani,
-                                    kdv_tutari,
                                     odeme_yontemi,
                                     alinan_tutar,
                                     para_ustu,
@@ -912,8 +882,6 @@ namespace RestoranGarsonApp
                                 (
                                     @oturumId,
                                     @toplamTutar,
-                                    @kdvOrani,
-                                    @kdvTutari,
                                     'nakit',
                                     @alinanTutar,
                                     @paraUstu,
@@ -931,8 +899,6 @@ namespace RestoranGarsonApp
                                     bilgi.OturumId);
 
                                 DecimalParametre(komut, "@toplamTutar", 10, odeme.ToplamTutar);
-                                DecimalParametre(komut, "@kdvOrani", 5, odeme.KdvOrani);
-                                DecimalParametre(komut, "@kdvTutari", 10, odeme.KdvTutari);
                                 DecimalParametre(komut, "@alinanTutar", 10, odeme.AlinanTutar);
                                 DecimalParametre(komut, "@paraUstu", 10, odeme.ParaUstu);
 
@@ -1232,10 +1198,6 @@ namespace RestoranGarsonApp
     public class OdemeKaydi
     {
         public decimal ToplamTutar { get; set; }
-
-        public decimal KdvOrani { get; set; }
-
-        public decimal KdvTutari { get; set; }
 
         public decimal AlinanTutar { get; set; }
 

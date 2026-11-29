@@ -8,7 +8,7 @@ namespace RestoranGarsonApp
     // =========================================================
     // NAKİT ÖDEME EKRANI
     // =========================================================
-    // Toplamı ve içindeki KDV'yi gösterir, alınan tutarı ister,
+    // Toplamı (fiyatlar KDV dahil) gösterir, alınan tutarı ister,
     // para üstünü hesaplar. Alınan tutar toplamdan küçükse
     // onay düğmesi çalışmaz. Veritabanına bir şey yazmaz;
     // sonucu FrmHesap'a döndürür.
@@ -29,9 +29,7 @@ namespace RestoranGarsonApp
 
         public FrmOdeme(
             string masaNo,
-            decimal toplam,
-            decimal kdvOrani,
-            decimal kdvTutari)
+            decimal toplam)
         {
             this.toplam = toplam;
 
@@ -41,7 +39,7 @@ namespace RestoranGarsonApp
             MinimizeBox = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(420, 330);
+            ClientSize = new Size(420, 295);
             BackColor = Color.FromArgb(35, 35, 35);
             ForeColor = Color.White;
             Font = new Font("Segoe UI", 10);
@@ -52,26 +50,19 @@ namespace RestoranGarsonApp
                 20);
             baslik.ForeColor = Color.FromArgb(201, 168, 76);
 
-            Label lblToplam = YeniEtiket(
-                "Toplam (KDV dahil): " + OdemeHesaplayici.TutarYazisi(toplam),
+            YeniEtiket(
+                "Toplam: " + OdemeHesaplayici.TutarYazisi(toplam),
                 new Font("Segoe UI", 13, FontStyle.Bold),
                 65);
-
-            Label lblKdv = YeniEtiket(
-                "İçindeki KDV (%" + kdvOrani.ToString("0.##") + "): " +
-                OdemeHesaplayici.TutarYazisi(kdvTutari),
-                new Font("Segoe UI", 10),
-                100);
-            lblKdv.ForeColor = Color.Silver;
 
             YeniEtiket(
                 "Alınan tutar (ör. 200 veya 200,50):",
                 new Font("Segoe UI", 10),
-                140);
+                105);
 
             txtAlinan = new TextBox
             {
-                Location = new Point(20, 165),
+                Location = new Point(20, 130),
                 Width = 200,
                 Font = new Font("Segoe UI", 13)
             };
@@ -81,12 +72,12 @@ namespace RestoranGarsonApp
             lblParaUstu = YeniEtiket(
                 "Para üstü: -",
                 new Font("Segoe UI", 13, FontStyle.Bold),
-                205);
+                170);
 
             lblHata = YeniEtiket(
                 "",
                 new Font("Segoe UI", 9),
-                240);
+                205);
             lblHata.ForeColor = Color.IndianRed;
             lblHata.AutoSize = false;
             lblHata.Size = new Size(380, 36);
@@ -94,7 +85,7 @@ namespace RestoranGarsonApp
             btnOnayla = new Button
             {
                 Text = "ÖDEMEYİ AL VE KAPAT",
-                Location = new Point(20, 280),
+                Location = new Point(20, 245),
                 Size = new Size(200, 36),
                 BackColor = Color.Firebrick,
                 ForeColor = Color.White,
@@ -107,7 +98,7 @@ namespace RestoranGarsonApp
             Button btnVazgec = new Button
             {
                 Text = "VAZGEÇ",
-                Location = new Point(240, 280),
+                Location = new Point(240, 245),
                 Size = new Size(160, 36),
                 BackColor = Color.DimGray,
                 ForeColor = Color.White,

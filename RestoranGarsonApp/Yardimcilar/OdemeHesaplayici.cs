@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Globalization;
 
 namespace RestoranGarsonApp.Yardimcilar
@@ -9,17 +8,13 @@ namespace RestoranGarsonApp.Yardimcilar
     // ÖDEME HESAPLARI
     // =========================================================
     // Kurallar:
-    //  - Fiyatlar KDV dahildir; KDV toplamın "içinden" ayrılır.
+    //  - Fiyatlar KDV dahildir; uygulama KDV hesaplamaz.
     //  - Tüm hesaplar decimal ile yapılır.
     //  - Yuvarlama: 2 hane, MidpointRounding.AwayFromZero.
-    //  - KDV tutarı = toplam - toplam / (1 + oran / 100)
-    //  - KDV oranı App.config'teki "KdvOrani" ayarından okunur.
     // =========================================================
 
     public static class OdemeHesaplayici
     {
-        public const string KdvOraniAyarAdi = "KdvOrani";
-
         public const decimal AzamiAlinanTutar = 1000000m;
 
         public static decimal Yuvarla(decimal tutar)
@@ -49,92 +44,12 @@ namespace RestoranGarsonApp.Yardimcilar
             return Yuvarla(toplam);
         }
 
-        // KDV dahil toplamın içindeki KDV tutarı.
-        public static decimal KdvTutariHesapla(
-            decimal kdvDahilToplam,
-            decimal kdvOrani)
-        {
-            if (kdvOrani < 0m || kdvOrani > 100m)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(kdvOrani),
-                    "KDV oranı 0 ile 100 arasında olmalıdır.");
-            }
-
-            decimal toplam =
-                Yuvarla(kdvDahilToplam);
-
-            decimal kdvHaric =
-                toplam / (1m + kdvOrani / 100m);
-
-            return Yuvarla(toplam - kdvHaric);
-        }
-
         public static decimal ParaUstuHesapla(
             decimal toplam,
             decimal alinanTutar)
         {
             return Yuvarla(
                 Yuvarla(alinanTutar) - Yuvarla(toplam));
-        }
-
-        // =====================================================
-        // KDV ORANI AYARI
-        // =====================================================
-        // "10", "10.5", "10,5" kabul edilir; 0-100 arası olmalıdır.
-
-        public static bool KdvOraniCozumle(
-            string ayarDegeri,
-            out decimal oran,
-            out string hataMesaji)
-        {
-            oran = 0m;
-            hataMesaji = "";
-
-            string metin =
-                (ayarDegeri ?? "").Trim().Replace(',', '.');
-
-            decimal sonuc;
-
-            if (metin.Length == 0 ||
-                !decimal.TryParse(
-                    metin,
-                    NumberStyles.AllowDecimalPoint,
-                    CultureInfo.InvariantCulture,
-                    out sonuc))
-            {
-                hataMesaji =
-                    "App.config dosyasında \"" + KdvOraniAyarAdi +
-                    "\" ayarı eksik veya geçersiz. " +
-                    "Örnek: <add key=\"" + KdvOraniAyarAdi +
-                    "\" value=\"10\" />";
-
-                return false;
-            }
-
-            if (sonuc < 0m || sonuc > 100m ||
-                Math.Round(sonuc, 2) != sonuc)
-            {
-                hataMesaji =
-                    "App.config'teki KDV oranı 0 ile 100 arasında " +
-                    "ve en fazla 2 ondalık haneli olmalıdır.";
-
-                return false;
-            }
-
-            oran = sonuc;
-
-            return true;
-        }
-
-        public static bool KdvOraniniOku(
-            out decimal oran,
-            out string hataMesaji)
-        {
-            return KdvOraniCozumle(
-                ConfigurationManager.AppSettings[KdvOraniAyarAdi],
-                out oran,
-                out hataMesaji);
         }
 
         // =====================================================

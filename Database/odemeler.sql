@@ -27,9 +27,7 @@ BEGIN
     (
         odeme_id        INT IDENTITY(1,1) NOT NULL,
         oturum_id       INT            NOT NULL,
-        toplam_tutar    DECIMAL(10,2)  NOT NULL,   -- KDV dahil
-        kdv_orani       DECIMAL(5,2)   NOT NULL,   -- yüzde, ör. 10.00
-        kdv_tutari      DECIMAL(10,2)  NOT NULL,   -- toplamın içindeki KDV
+        toplam_tutar    DECIMAL(10,2)  NOT NULL,   -- fiyatlar KDV dahil
         odeme_yontemi   NVARCHAR(20)   NOT NULL
             CONSTRAINT DF_odemeler_odeme_yontemi DEFAULT (N'nakit'),
         alinan_tutar    DECIMAL(10,2)  NULL,
@@ -56,12 +54,6 @@ BEGIN
         -- Toplamı 0 olan oturumlar için ödeme kaydı yazılmaz.
         CONSTRAINT CK_odemeler_toplam_tutar
             CHECK (toplam_tutar > 0),
-
-        CONSTRAINT CK_odemeler_kdv_orani
-            CHECK (kdv_orani >= 0 AND kdv_orani <= 100),
-
-        CONSTRAINT CK_odemeler_kdv_tutari
-            CHECK (kdv_tutari >= 0 AND kdv_tutari <= toplam_tutar),
 
         -- Şimdilik sadece nakit. Kart eklenirken bu kısıt genişletilir.
         CONSTRAINT CK_odemeler_odeme_yontemi
