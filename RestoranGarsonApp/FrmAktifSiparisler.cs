@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using RestoranGarsonApp.Data;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
@@ -868,6 +869,62 @@ namespace RestoranGarsonApp
                 }
             }
 
+            // =================================================
+            // İPTAL ET
+            // =================================================
+            // Sadece giriş yapanın rolü bu durumu iptal
+            // edebiliyorsa gösterilir (garson: bekliyor;
+            // yönetici: bekliyor, hazirlaniyor, hazir,
+            // servis_edildi). Asıl kontrol tıklamada ve
+            // UPDATE'ten önce SiparisIptali içinde yapılır.
+
+            if (SiparisIptali.GirisYapanIptalEdebilir(
+                    durum))
+            {
+                Button iptalEt =
+                    new Button();
+
+                iptalEt.Text =
+                    "İPTAL ET";
+
+                iptalEt.Width =
+                    115;
+
+                iptalEt.Height =
+                    38;
+
+                iptalEt.Location =
+                    new Point(
+                        kart.Width - 470,
+                        175 +
+                        urunYuksekligi);
+
+                iptalEt.BackColor =
+                    Color.Firebrick;
+
+                iptalEt.ForeColor =
+                    Color.White;
+
+                iptalEt.FlatStyle =
+                    FlatStyle.Flat;
+
+                iptalEt.Cursor =
+                    Cursors.Hand;
+
+                iptalEt.Tag =
+                    new SiparisButonBilgisi
+                    {
+                        SiparisId = siparisId,
+                        MevcutDurum = durum
+                    };
+
+                iptalEt.Click +=
+                    IptalEt_Click;
+
+                kart.Controls.Add(
+                    iptalEt);
+            }
+
             flpAktifSiparisler.Controls.Add(
                 kart);
         }
@@ -1062,6 +1119,44 @@ namespace RestoranGarsonApp
 
             SiparisiServisEdildiYap(
                 siparisId);
+        }
+
+        // =====================================================
+        // İPTAL ET
+        // =====================================================
+
+        private void IptalEt_Click(
+            object sender,
+            EventArgs e)
+        {
+            Button buton =
+                sender as Button;
+
+            if (buton == null)
+            {
+                return;
+            }
+
+            SiparisButonBilgisi bilgi =
+                buton.Tag as SiparisButonBilgisi;
+
+            if (bilgi == null)
+            {
+                return;
+            }
+
+            // Rol + durum ön kontrolü, neden penceresi, iptal ve
+            // sonuç mesajı SiparisIptali içindedir.
+            bool yenile =
+                SiparisIptali.EkrandanIptalEt(
+                    this,
+                    bilgi.SiparisId,
+                    bilgi.MevcutDurum);
+
+            if (yenile)
+            {
+                AktifSiparisleriGetir();
+            }
         }
 
         // =====================================================
