@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using RestoranGarsonApp.Data;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
@@ -264,14 +265,18 @@ namespace RestoranGarsonApp
             // FİYAT KONTROL
             // -----------------------------------------------------
 
+            // "12.50" ve "12,50" ikisi de 12,50 olarak yorumlanır;
+            // fiyat 0'dan büyük ve üst sınırın altında olmalıdır.
             decimal fiyat;
+            string fiyatHatasi;
 
-            if (!decimal.TryParse(
+            if (!FiyatYardimcisi.FiyatCozumle(
                     txtFiyat.Text,
-                    out fiyat))
+                    out fiyat,
+                    out fiyatHatasi))
             {
                 MessageBox.Show(
-                    "Lütfen geçerli bir fiyat giriniz.",
+                    fiyatHatasi,
                     "Uyarı",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
