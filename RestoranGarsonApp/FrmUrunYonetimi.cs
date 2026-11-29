@@ -3,11 +3,31 @@ using System.Data;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using RestoranGarsonApp.Data;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
     public partial class FrmUrunYonetimi : Form
     {
+        // =====================================================
+        // YETKİ: YALNIZCA YÖNETİCİ (K2)
+        // =====================================================
+        // Form hangi yoldan açılırsa açılsın, yönetici olmayan
+        // kullanıcı için veri yüklenmeden kapanır.
+
+        protected override void OnLoad(EventArgs e)
+        {
+            if (!Yetki.YoneticiMiKontrolEt(null))
+            {
+                DialogResult = DialogResult.Cancel;
+                Close();
+
+                return;
+            }
+
+            base.OnLoad(e);
+        }
+
         public FrmUrunYonetimi()
         {
             InitializeComponent();

@@ -264,6 +264,8 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Yardimcilar\FiyatYardimcisi.cs" />
     <Compile Include="Yardimcilar\OdemeHesaplayici.cs" />
+    <Compile Include="Yardimcilar\Oturum.cs" />
+    <Compile Include="Yardimcilar\SifreHasher.cs" />
     <EmbeddedResource Include="DashboardFrm.resx">
       <DependentUpon>DashboardFrm.cs</DependentUpon>
     </EmbeddedResource>

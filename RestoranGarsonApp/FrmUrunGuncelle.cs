@@ -22,6 +22,25 @@ namespace RestoranGarsonApp
         private const string QrWebProjeKlasoru =
             @"C:\Users\abdoz\source\repos\RestoranProjesi\RestoranProjesi";
 
+        // =====================================================
+        // YETKİ: YALNIZCA YÖNETİCİ (K2)
+        // =====================================================
+        // Form hangi yoldan açılırsa açılsın, yönetici olmayan
+        // kullanıcı için veri yüklenmeden kapanır.
+
+        protected override void OnLoad(EventArgs e)
+        {
+            if (!Yetki.YoneticiMiKontrolEt(null))
+            {
+                DialogResult = DialogResult.Cancel;
+                Close();
+
+                return;
+            }
+
+            base.OnLoad(e);
+        }
+
         public FrmUrunGuncelle(int gelenUrunId)
         {
             InitializeComponent();

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
@@ -30,6 +31,13 @@ namespace RestoranGarsonApp
 
                 personelId = giris.GirisYapanPersonelId;
                 adSoyad = giris.GirisYapanAdSoyad;
+
+                // Rol dahil giriş bilgisi tek yerde tutulur;
+                // yetki kontrolleri Oturum'dan okur.
+                Oturum.Baslat(
+                    personelId,
+                    adSoyad,
+                    giris.GirisYapanRol);
             }
 
             Application.Run(new DashboardFrm(personelId, adSoyad));

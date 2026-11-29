@@ -2,6 +2,7 @@
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using RestoranGarsonApp.Data;
+using RestoranGarsonApp.Yardimcilar;
 
 namespace RestoranGarsonApp
 {
@@ -43,6 +44,10 @@ namespace RestoranGarsonApp
         {
             lblGarson.Text =
                 adSoyad;
+
+            // Ürün Yönetimi yalnızca yöneticiye görünür.
+            btnUrunYonetimi.Visible =
+                Oturum.YoneticiMi;
 
             SayilariGetir();
         }
@@ -182,12 +187,18 @@ namespace RestoranGarsonApp
         // =====================================================
         // ÜRÜN YÖNETİMİ - BUTTON
         // =====================================================
-        // NOT: Rol kontrolü henüz yok (sonraki parti).
+        // Yalnızca yönetici. Düğme garson için gizlidir; ayrıca burada
+        // ve FrmUrunYonetimi açılırken de kontrol edilir.
 
         private void btnUrunYonetimi_Click(
             object sender,
             EventArgs e)
         {
+            if (!Yetki.YoneticiMiKontrolEt(this))
+            {
+                return;
+            }
+
             using (FrmUrunYonetimi frm =
                 new FrmUrunYonetimi())
             {
