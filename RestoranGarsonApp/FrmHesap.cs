@@ -528,11 +528,15 @@ namespace RestoranGarsonApp
 
             try
             {
+                bool hesapZatenKapali = false;
+
                 using (SqlConnection baglanti =
                     Veritabani.BaglantiOlustur())
                 {
                     baglanti.Open();
 
+                    // Oturumu kapatma ve masayı boşaltma
+                    // tek transaction içinde yapılır.
                     using (SqlTransaction transaction =
                         baglanti.BeginTransaction())
                     {
@@ -551,6 +555,8 @@ namespace RestoranGarsonApp
                                   AND durum = 'aktif'
                                   AND kapanis_tarihi IS NULL";
 
+                            int kapananOturum;
+
                             using (SqlCommand oturumKomut =
                                 new SqlCommand(
                                     oturumSorgu,
@@ -561,32 +567,55 @@ namespace RestoranGarsonApp
                                     "@oturumId",
                                     bilgi.OturumId);
 
-                                oturumKomut.ExecuteNonQuery();
+                                kapananOturum =
+                                    oturumKomut.ExecuteNonQuery();
                             }
 
-                            // =================================
-                            // MASAYI BOŞ YAP
-                            // =================================
-
-                            string masaSorgu = @"
-                                UPDATE masalar
-                                SET durum = 'bos'
-                                WHERE masa_id = @masaId";
-
-                            using (SqlCommand masaKomut =
-                                new SqlCommand(
-                                    masaSorgu,
-                                    baglanti,
-                                    transaction))
+                            // Oturum başka biri tarafından zaten
+                            // kapatılmışsa hiçbir şeye dokunma.
+                            if (kapananOturum == 0)
                             {
-                                masaKomut.Parameters.AddWithValue(
-                                    "@masaId",
-                                    bilgi.MasaId);
+                                transaction.Rollback();
 
-                                masaKomut.ExecuteNonQuery();
+                                hesapZatenKapali = true;
                             }
+                            else
+                            {
+                                // =================================
+                                // MASAYI BOŞ YAP
+                                // =================================
+                                // Masada hâlâ aktif bir oturum varsa
+                                // (ör. yeni müşteri için açılmış)
+                                // masa boşaltılmaz.
 
-                            transaction.Commit();
+                                string masaSorgu = @"
+                                    UPDATE masalar
+                                    SET durum = 'bos'
+                                    WHERE masa_id = @masaId
+                                      AND NOT EXISTS
+                                      (
+                                          SELECT 1
+                                          FROM masa_oturumlari
+                                          WHERE masa_id = @masaId
+                                            AND durum = 'aktif'
+                                            AND kapanis_tarihi IS NULL
+                                      )";
+
+                                using (SqlCommand masaKomut =
+                                    new SqlCommand(
+                                        masaSorgu,
+                                        baglanti,
+                                        transaction))
+                                {
+                                    masaKomut.Parameters.AddWithValue(
+                                        "@masaId",
+                                        bilgi.MasaId);
+
+                                    masaKomut.ExecuteNonQuery();
+                                }
+
+                                transaction.Commit();
+                            }
                         }
                         catch
                         {
@@ -594,6 +623,19 @@ namespace RestoranGarsonApp
                             throw;
                         }
                     }
+                }
+
+                if (hesapZatenKapali)
+                {
+                    MessageBox.Show(
+                        "Bu hesap zaten kapatılmış, ekranı yenileyin.",
+                        "Uyarı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    HesaplariGetir();
+
+                    return;
                 }
 
                 MessageBox.Show(
