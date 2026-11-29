@@ -124,13 +124,19 @@ namespace RestoranGarsonApp
 
                             -- =====================================
                             -- HESAP
-                            -- SEÇİLEN OTURUMUN TÜM SİPARİŞLERİ
-                            -- İPTAL EDİLENLER HARİÇ
+                            -- SEÇİLEN OTURUMUN ONAYLANMIŞ SİPARİŞLERİ
+                            -- onay_bekliyor ve iptal HARİÇ
                             -- =====================================
                             (
                                 @oturumId IS NOT NULL
                                 AND s.oturum_id = @oturumId
-                                AND s.durum <> 'iptal'
+                                AND s.durum IN
+                                (
+                                    'bekliyor',
+                                    'hazirlaniyor',
+                                    'hazir',
+                                    'servis_edildi'
+                                )
                             )
                         )
                         ORDER BY

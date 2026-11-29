@@ -49,7 +49,15 @@ namespace RestoranGarsonApp
                             ISNULL(
                                 SUM(
                                     CASE
-                                        WHEN s.durum <> 'iptal'
+                                        -- Sadece onaylanmış siparişler hesaba girer.
+                                        -- onay_bekliyor ve iptal dahil edilmez.
+                                        WHEN s.durum IN
+                                        (
+                                            'bekliyor',
+                                            'hazirlaniyor',
+                                            'hazir',
+                                            'servis_edildi'
+                                        )
                                         THEN s.toplam_tutar
                                         ELSE 0
                                     END
