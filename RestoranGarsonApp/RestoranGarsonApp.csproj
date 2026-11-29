@@ -239,6 +239,9 @@
     <Compile Include="FrmSiparis.Designer.cs">
       <DependentUpon>FrmSiparis.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmSiparisIptal.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FrmUrunEkle.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -263,6 +266,7 @@
     <Compile Include="Yardimcilar\OdemeHesaplayici.cs" />
     <Compile Include="Yardimcilar\Oturum.cs" />
     <Compile Include="Yardimcilar\SifreHasher.cs" />
+    <Compile Include="Yardimcilar\SiparisIptali.cs" />
     <EmbeddedResource Include="DashboardFrm.resx">
       <DependentUpon>DashboardFrm.cs</DependentUpon>
     </EmbeddedResource>
