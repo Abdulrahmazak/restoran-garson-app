@@ -34,6 +34,7 @@
             this.btnCikis = new System.Windows.Forms.Button();
             this.btnUrunYonetimi = new System.Windows.Forms.Button();
             this.btnPersonelYonetimi = new System.Windows.Forms.Button();
+            this.btnSifremiDegistir = new System.Windows.Forms.Button();
             this.lblGarson = new System.Windows.Forms.Label();
             this.lblBaslik = new System.Windows.Forms.Label();
             this.lblQrBaslik = new System.Windows.Forms.Label();
@@ -99,6 +100,17 @@
             this.btnPersonelYonetimi.Text = "Personel Yönetimi";
             this.btnPersonelYonetimi.UseVisualStyleBackColor = true;
             this.btnPersonelYonetimi.Click += new System.EventHandler(this.btnPersonelYonetimi_Click);
+            // 
+            // btnSifremiDegistir
+            // 
+            this.btnSifremiDegistir.Font = new System.Drawing.Font("Georgia", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSifremiDegistir.Location = new System.Drawing.Point(657, 455);
+            this.btnSifremiDegistir.Name = "btnSifremiDegistir";
+            this.btnSifremiDegistir.Size = new System.Drawing.Size(183, 40);
+            this.btnSifremiDegistir.TabIndex = 4;
+            this.btnSifremiDegistir.Text = "Şifremi Değiştir";
+            this.btnSifremiDegistir.UseVisualStyleBackColor = true;
+            this.btnSifremiDegistir.Click += new System.EventHandler(this.btnSifremiDegistir_Click);
             // 
             // lblGarson
             // 
@@ -265,6 +277,7 @@
             this.Controls.Add(this.btnHesap);
             this.Controls.Add(this.btnUrunYonetimi);
             this.Controls.Add(this.btnPersonelYonetimi);
+            this.Controls.Add(this.btnSifremiDegistir);
             this.Controls.Add(this.btnQrSiparisler);
             this.Controls.Add(this.btnSiparisler);
             this.Controls.Add(this.btnMasalar);
@@ -299,6 +312,7 @@
         private System.Windows.Forms.Button btnCikis;
         private System.Windows.Forms.Button btnUrunYonetimi;
         private System.Windows.Forms.Button btnPersonelYonetimi;
+        private System.Windows.Forms.Button btnSifremiDegistir;
         private System.Windows.Forms.Label lblGarson;
         private System.Windows.Forms.Label lblBaslik;
         private System.Windows.Forms.Label lblQrBaslik;

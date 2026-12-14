@@ -247,6 +247,23 @@ namespace RestoranGarsonApp
         }
 
         // =====================================================
+        // ŞİFREMİ DEĞİŞTİR - BUTTON
+        // =====================================================
+        // Giriş yapan her personel kendi şifresini, mevcut şifresini
+        // doğrulayarak değiştirebilir.
+
+        private void btnSifremiDegistir_Click(
+            object sender,
+            EventArgs e)
+        {
+            using (FrmSifreBelirle frm =
+                new FrmSifreBelirle())
+            {
+                frm.ShowDialog(this);
+            }
+        }
+
+        // =====================================================
         // MASALAR - PANEL
         // =====================================================
 

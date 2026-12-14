@@ -8,15 +8,23 @@ namespace RestoranGarsonApp
     // =========================================================
     // ŞİFRE BELİRLE
     // =========================================================
-    // Yönetici, seçilen personele yeni şifre belirler (eski şifre
-    // sorulmaz; kendi hesabı için kullanılamaz).
+    // İki kullanım:
+    //  - Şifre Sıfırla (hedef verilir): yönetici, seçilen personele
+    //    yeni şifre belirler; eski şifre sorulmaz, kendi hesabı için
+    //    kullanılamaz.
+    //  - Şifremi Değiştir (hedef null): giriş yapan personel kendi
+    //    şifresini, mevcut şifresini doğrulayarak değiştirir.
     // Şifre yalnızca hash hesabına parametre olarak gider; mesaja
     // veya loga yazılmaz. Pencere kapanınca kutular temizlenir.
     // =========================================================
 
     public class FrmSifreBelirle : Form
     {
+        // null ise "Şifremi Değiştir" modu.
         private readonly PersonelBilgisi hedef;
+
+        // Yalnızca "Şifremi Değiştir" modunda vardır.
+        private readonly TextBox txtEskiSifre;
 
         private readonly TextBox txtYeniSifre;
         private readonly TextBox txtYeniSifreTekrar;
@@ -25,12 +33,23 @@ namespace RestoranGarsonApp
 
         private int y = 20;
 
+        private bool KendiModu
+        {
+            get { return hedef == null; }
+        }
+
+        // Şifremi Değiştir
+        public FrmSifreBelirle()
+            : this(null)
+        {
+        }
+
         public FrmSifreBelirle(
             PersonelBilgisi hedef)
         {
             this.hedef = hedef;
 
-            Text = "Şifre Sıfırla";
+            Text = KendiModu ? "Şifremi Değiştir" : "Şifre Sıfırla";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -41,15 +60,24 @@ namespace RestoranGarsonApp
             Font = new Font("Segoe UI", 10);
 
             Label baslik = Etiket(
-                "ŞİFRE SIFIRLA",
+                KendiModu ? "ŞİFREMİ DEĞİŞTİR" : "ŞİFRE SIFIRLA",
                 new Font("Segoe UI", 14, FontStyle.Bold));
             baslik.ForeColor = Color.FromArgb(201, 168, 76);
             y += 40;
 
             Etiket(
-                hedef.AdSoyad + " (" + hedef.KullaniciAdi + ")",
+                KendiModu
+                    ? Oturum.AdSoyad
+                    : hedef.AdSoyad + " (" + hedef.KullaniciAdi + ")",
                 Font).ForeColor = Color.Silver;
             y += 35;
+
+            if (KendiModu)
+            {
+                Etiket("Mevcut şifre:", Font);
+                y += 25;
+                txtEskiSifre = SifreKutusu();
+            }
 
             Etiket(
                 "Yeni şifre (en az " + PersonelKurallari.SifreAsgariUzunluk +
@@ -109,12 +137,31 @@ namespace RestoranGarsonApp
         {
             string hata;
 
+            if (KendiModu &&
+                string.IsNullOrEmpty(txtEskiSifre.Text))
+            {
+                lblHata.Text = "Mevcut şifrenizi giriniz.";
+
+                return;
+            }
+
             if (!PersonelKurallari.SifreDogrula(
                     txtYeniSifre.Text,
                     txtYeniSifreTekrar.Text,
                     out hata))
             {
                 lblHata.Text = hata;
+
+                return;
+            }
+
+            if (KendiModu &&
+                string.Equals(
+                    txtEskiSifre.Text,
+                    txtYeniSifre.Text,
+                    StringComparison.Ordinal))
+            {
+                lblHata.Text = "Yeni şifre mevcut şifreyle aynı olamaz.";
 
                 return;
             }
@@ -128,9 +175,13 @@ namespace RestoranGarsonApp
                 Cursor = Cursors.WaitCursor;
                 btnKaydet.Enabled = false;
 
-                sonuc = PersonelIslemleri.SifreSifirla(
-                    hedef.PersonelId,
-                    txtYeniSifre.Text);
+                sonuc = KendiModu
+                    ? PersonelIslemleri.KendiSifresiniDegistir(
+                        txtEskiSifre.Text,
+                        txtYeniSifre.Text)
+                    : PersonelIslemleri.SifreSifirla(
+                        hedef.PersonelId,
+                        txtYeniSifre.Text);
             }
             catch (Exception ex)
             {
@@ -156,9 +207,12 @@ namespace RestoranGarsonApp
 
                 MessageBox.Show(
                     this,
-                    "\"" + hedef.KullaniciAdi + "\" için yeni şifre " +
-                    "kaydedildi. Yeni şifreyi personele güvenli bir " +
-                    "şekilde iletin.",
+                    KendiModu
+                        ? "Şifreniz değiştirildi. Bir sonraki girişte " +
+                          "yeni şifrenizi kullanın."
+                        : "\"" + hedef.KullaniciAdi + "\" için yeni şifre " +
+                          "kaydedildi. Yeni şifreyi personele güvenli bir " +
+                          "şekilde iletin.",
                     "Başarılı",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -172,7 +226,10 @@ namespace RestoranGarsonApp
             {
                 MessageBox.Show(
                     this,
-                    PersonelKurallari.SonucMesaji(sonuc),
+                    KendiModu
+                        ? "Hesabınız pasife alınmış veya bulunamadı; " +
+                          "şifre değiştirilemedi."
+                        : PersonelKurallari.SonucMesaji(sonuc),
                     "Yetkisiz",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -180,6 +237,12 @@ namespace RestoranGarsonApp
                 DialogResult = DialogResult.Cancel;
 
                 return;
+            }
+
+            if (sonuc == PersonelSonucu.EskiSifreHatali)
+            {
+                txtEskiSifre.Clear();
+                txtEskiSifre.Focus();
             }
 
             lblHata.Text = PersonelKurallari.SonucMesaji(sonuc);
@@ -191,6 +254,7 @@ namespace RestoranGarsonApp
 
         private void KutulariTemizle()
         {
+            txtEskiSifre?.Clear();
             txtYeniSifre.Clear();
             txtYeniSifreTekrar.Clear();
         }
