@@ -119,6 +119,7 @@
       <HintPath>..\packages\System.Collections.Immutable.9.0.10\lib\net462\System.Collections.Immutable.dll</HintPath>
     </Reference>
     <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data.Common, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Data.Common.4.3.0\lib\net451\System.Data.Common.dll</HintPath>
@@ -278,6 +279,7 @@
     <Compile Include="Yardimcilar\PersonelKurallari.cs" />
     <Compile Include="Yardimcilar\SifreHasher.cs" />
     <Compile Include="Yardimcilar\SiparisIptali.cs" />
+    <Compile Include="Yardimcilar\UygulamaAyarlari.cs" />
     <EmbeddedResource Include="DashboardFrm.resx">
       <DependentUpon>DashboardFrm.cs</DependentUpon>
     </EmbeddedResource>
@@ -334,7 +336,21 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <None Include="App.Local.config.example" />
   </ItemGroup>
+  <!--
+    Yerel ayar dosyası (git'e girmez) varsa çıktı klasörüne kopyalanır;
+    App.config içindeki appSettings file="App.Local.config" onu exe'nin
+    yanında arar. Koşul derleme anında değerlendirilir; dosya yoksa adım
+    atlanır, derleme hata vermez. FileWrites sayesinde Clean/Rebuild
+    eski kopyayı siler.
+  -->
+  <Target Name="YerelAyarDosyasiniKopyala" AfterTargets="CopyFilesToOutputDirectory" Condition="Exists('App.Local.config')">
+    <Copy SourceFiles="App.Local.config" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <FileWrites Include="$(OutDir)App.Local.config" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <BootstrapperPackage Include=".NETFramework,Version=v4.7.2">
       <Visible>False</Visible>

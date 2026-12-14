@@ -3,3 +3,6 @@ bin/
 obj/
 packages/
 *.user
+
+# Bilgisayara özel yerel ayarlar: commit edilmez (örnek: App.Local.config.example)
+App.Local.config

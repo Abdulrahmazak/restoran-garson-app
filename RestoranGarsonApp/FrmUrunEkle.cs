@@ -13,16 +13,9 @@ namespace RestoranGarsonApp
     {
         private string secilenResimYolu = "";
 
-        // Garson uygulamasının resim klasörü
-        private readonly string garsonResimKlasoru =
-            Path.Combine(
-                Application.StartupPath,
-                "UrunResimleri"
-            );
-
-        // QR / Web projesinin resim klasörü
-        private readonly string webResimKlasoru =
-            @"C:\Users\abdoz\source\repos\RestoranProjesi\RestoranProjesi\wwwroot\UrunResimleri";
+        // Resim klasörleri UygulamaAyarlari'ndan okunur:
+        //  - Garson uygulaması: exe'nin yanındaki UrunResimleri
+        //  - QR / Web projesi: App.Local.config'teki WebResimKlasoru
 
         // =====================================================
         // YETKİ: YALNIZCA YÖNETİCİ (K2)
@@ -184,13 +177,33 @@ namespace RestoranGarsonApp
                 );
             }
 
-            // Klasörleri oluştur
+            // Web resim klasörü ayarlanmamışsa ya da yoksa resim
+            // hiçbir klasöre kopyalanmaz; ürün resimsiz kaydedilir.
+            string webResimKlasoru;
+            string ayarHatasi;
+
+            if (!UygulamaAyarlari.WebResimKlasorunuAl(
+                    out webResimKlasoru,
+                    out ayarHatasi))
+            {
+                MessageBox.Show(
+                    ayarHatasi +
+                    "\n\nÜrün resimsiz kaydedilecek.",
+                    "Uyarı",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return "";
+            }
+
+            string garsonResimKlasoru =
+                UygulamaAyarlari.GarsonResimKlasoru;
+
+            // Garson klasörü yoksa oluşturulur; web klasörü
+            // yukarıda var olduğu doğrulandı, oluşturulmaz.
             Directory.CreateDirectory(
                 garsonResimKlasoru
-            );
-
-            Directory.CreateDirectory(
-                webResimKlasoru
             );
 
             // Uzantıyı al

@@ -19,8 +19,9 @@ namespace RestoranGarsonApp
         // Kullanıcının yeni seçtiği resmin tam yolu
         private string yeniSecilenResimYolu = "";
 
-        private const string QrWebProjeKlasoru =
-            @"C:\Users\abdoz\source\repos\RestoranProjesi\RestoranProjesi";
+        // Resim klasörleri UygulamaAyarlari'ndan okunur:
+        //  - Garson uygulaması: exe'nin yanındaki UrunResimleri
+        //  - QR / Web projesi: App.Local.config'teki WebResimKlasoru
 
         // =====================================================
         // YETKİ: YALNIZCA YÖNETİCİ (K2)
@@ -174,8 +175,7 @@ namespace RestoranGarsonApp
                                 {
                                     string garsonResimYolu =
                                         Path.Combine(
-                                            Application.StartupPath,
-                                            "UrunResimleri",
+                                            UygulamaAyarlari.GarsonResimKlasoru,
                                             mevcutResimAdi);
 
                                     ResmiGoster(garsonResimYolu);
@@ -320,14 +320,46 @@ namespace RestoranGarsonApp
 
             bool yeniResimKopyalandi = false;
 
+            // =====================================================
+            // WEB RESİM KLASÖRÜ KONTROLÜ
+            // =====================================================
+            // Yeni resim seçildiyse web resim klasörü ayarı kontrol
+            // edilir. Klasör kullanılamıyorsa yeni resim atlanır:
+            // mevcut resim (veritabanı ve dosyalar) korunur, ürünün
+            // diğer bilgileri yine güncellenir.
+
+            bool yeniResimKaydedilecek =
+                !string.IsNullOrWhiteSpace(yeniSecilenResimYolu);
+
+            string qrResimKlasoru = "";
+
+            if (yeniResimKaydedilecek)
+            {
+                string ayarHatasi;
+
+                if (!UygulamaAyarlari.WebResimKlasorunuAl(
+                        out qrResimKlasoru,
+                        out ayarHatasi))
+                {
+                    MessageBox.Show(
+                        ayarHatasi +
+                        "\n\nYeni resim kaydedilmeyecek; ürünün mevcut resmi " +
+                        "korunacak, diğer bilgileri güncellenecek.",
+                        "Uyarı",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    yeniResimKaydedilecek = false;
+                }
+            }
+
             try
             {
                 // =================================================
                 // YENİ RESİM SEÇİLDİYSE
                 // =================================================
 
-                if (!string.IsNullOrWhiteSpace(
-                    yeniSecilenResimYolu))
+                if (yeniResimKaydedilecek)
                 {
                     if (!File.Exists(yeniSecilenResimYolu))
                     {
@@ -345,9 +377,7 @@ namespace RestoranGarsonApp
 
                     // Garson uygulaması resim klasörü
                     string garsonResimKlasoru =
-                        Path.Combine(
-                            Application.StartupPath,
-                            "UrunResimleri");
+                        UygulamaAyarlari.GarsonResimKlasoru;
 
                     if (!Directory.Exists(
                         garsonResimKlasoru))
@@ -361,27 +391,8 @@ namespace RestoranGarsonApp
                             garsonResimKlasoru,
                             yeniResimAdi);
 
-                    // QR Web proje klasörü kontrolü
-                    if (!Directory.Exists(
-                        QrWebProjeKlasoru))
-                    {
-                        throw new Exception(
-                            "QR Web projesi klasörü bulunamadı:\n\n" +
-                            QrWebProjeKlasoru);
-                    }
-
-                    // QR Web resim klasörü
-                    string qrResimKlasoru =
-                        Path.Combine(
-                            QrWebProjeKlasoru,
-                            "wwwroot",
-                            "UrunResimleri");
-
-                    if (!Directory.Exists(qrResimKlasoru))
-                    {
-                        Directory.CreateDirectory(qrResimKlasoru);
-                    }
-
+                    // QR Web resim klasörü: var olduğu yukarıda
+                    // doğrulandı (qrResimKlasoru), oluşturulmaz.
                     yeniQrResimYolu =
                         Path.Combine(
                             qrResimKlasoru,
@@ -488,8 +499,7 @@ namespace RestoranGarsonApp
                 {
                     string eskiGarsonResimYolu =
                         Path.Combine(
-                            Application.StartupPath,
-                            "UrunResimleri",
+                            UygulamaAyarlari.GarsonResimKlasoru,
                             mevcutResimAdi);
 
                     if (File.Exists(eskiGarsonResimYolu))
@@ -503,11 +513,11 @@ namespace RestoranGarsonApp
                         }
                     }
 
+                    // yeniResimKopyalandi true ise qrResimKlasoru
+                    // doğrulanmış web resim klasörüdür.
                     string eskiQrResimYolu =
                         Path.Combine(
-                            QrWebProjeKlasoru,
-                            "wwwroot",
-                            "UrunResimleri",
+                            qrResimKlasoru,
                             mevcutResimAdi);
 
                     if (File.Exists(eskiQrResimYolu))

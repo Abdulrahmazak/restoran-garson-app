@@ -44,6 +44,17 @@ RestoranGarsonApp\bin\Debug\RestoranGarsonApp.exe dosyasını çalıştırın
 
 **Bağlantı dizesi koda gömülüdür**, `App.config` dosyasında değildir: `RestoranGarsonApp/Data/veritabani.cs` (`Veritabani.connectionString`). Yerel varsayılan SQL Server örneğine (`Server=.`), `RestoranProje` veritabanına Windows kimlik doğrulamasıyla bağlanır. Farklı bir sunucu için bu satırı değiştirip yeniden derlemek gerekir.
 
+### Ürün resim klasörü (yerel ayar)
+
+Ürün resimleri hem uygulamanın `bin\...\UrunResimleri` klasörüne hem de web projesinin `wwwroot\UrunResimleri` klasörüne kopyalanır. Web klasörünün yolu depoda tutulmaz; her bilgisayarda git'e girmeyen yerel bir dosyaya yazılır.
+
+1. `RestoranGarsonApp\App.Local.config.example` dosyasını aynı klasöre `App.Local.config` adıyla kopyalayın.
+2. `WebResimKlasoru` değerine web projenizin resim klasörünün tam yolunu yazın, örneğin: `C:\Yol\RestoranProjesi\wwwroot\UrunResimleri`
+3. Klasörün var olduğundan emin olun (uygulama bu klasörü oluşturmaz).
+4. Projeyi yeniden derleyin (Rebuild). Dosya derlemede `bin\Debug` klasörüne kopyalanır; değeri her değiştirdiğinizde yeniden derleyin.
+
+`App.Local.config` `.gitignore`'dadır; commit etmeyin. Dosya yoksa, değer boşsa ya da klasör bulunamazsa uygulama açılmaya devam eder: resim seçildiğinde bir uyarı gösterir, yeni üründe ürünü resimsiz kaydeder, güncellemede ürünün mevcut resmini korur.
+
 ## Veritabanı betikleri (`Database/`)
 
 **İlk şema bu depoda yok.** Uygulamanın kullandığı `personel`, `masalar`, `masa_oturumlari`, `siparisler`, `siparis_detay`, `urunler` ve `kategoriler` tablolarını ilk kez oluşturan bir betik yoktur. Buradaki betikler var olan bir şemayı değiştirir.
@@ -94,6 +105,8 @@ RestoranGarsonApp/             WinForms uygulaması
     SiparisIptali.cs           İptal kuralları ve iptal transaction'ı
     PersonelKurallari.cs       Personel doğrulama kuralları ve sonuç mesajları
     PersonelIslemleri.cs       Personel veritabanı işlemleri
+    UygulamaAyarlari.cs        appSettings okuma, ürün resim klasörleri
+  App.Local.config.example     Yerel ayar dosyası örneği (App.Local.config git'e girmez)
 Araclar/SifreGecisAraci/       Düz metin -> hash geçiş aracı
 Database/                      Şema değişikliği betikleri
 ```
@@ -103,12 +116,12 @@ Database/                      Şema değişikliği betikleri
 - Şifreler düz metin saklanmaz. Hash, tuz ve iterasyon birlikte saklanır, doğrulama sabit zamanlı yapılır. Kullanıcı bulunamadığında da girişte aynı süre harcanır.
 - Ekrandaki gizleme tek başına yetki sayılmaz. Personel işlemlerinde ve sipariş iptalinde, işlemi yapanın rolü ve aktifliği transaction içinde **veritabanından yeniden okunur**. Yönetici ekranları açılırken de rol ayrıca kontrol edilir.
 - Depoda hiçbir şifre, kullanıcı bilgisi veya bağlantı sırrı bulunmamalıdır. Bugünkü bağlantı dizesi Windows kimlik doğrulaması kullanır ve şifre içermez; bu korunmalıdır.
-- Depo **özel (private)** tutulmalıdır.
+- Gerçek parola, bağlantı bilgisi, IP adresi ve QR token'ları depoya eklenmemelidir; yerel yapılandırma dosyaları .gitignore'dadır.
 
 ## Bilinen eksikler / yapılacaklar
 
 - Bağlantı dizesi koda gömülü; bir yapılandırma dosyasına (`App.config`) taşınmalı. Aynısı `SifreGecisAraci` için de geçerli.
-- Ürün resimleri web projesinin `wwwroot\UrunResimleri` klasörüne de kopyalanıyor. Bu klasörün mutlak yolu `FrmUrunEkle` ve `FrmUrunGuncelle` içinde koda gömülü olduğundan başka bir bilgisayarda düzenlenmesi gerekir.
+- Ürün resimleri web projesinin `wwwroot\UrunResimleri` klasörüne de kopyalanıyor. Bu klasörün yolu artık koda gömülü değil, her bilgisayarda git'e girmeyen `App.Local.config` dosyasından okunuyor (bkz. Kurulum > Ürün resim klasörü). Web projesi aynı bilgisayarda ya da erişilebilir bir ağ paylaşımında olmalıdır.
 - Otomatik yenileme yok: ekranlar açılınca ve işlemden sonra yenilenir, yeni QR siparişleri kendiliğinden gelmez.
 - Yazıcı, adisyon ya da mutfak fişi çıktısı yok.
 - Yalnızca nakit ödeme var; kart ödemesi için `CK_odemeler_odeme_yontemi` kısıtı da genişletilmeli.

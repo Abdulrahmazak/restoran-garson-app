@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Bu dosyayı aynı klasöre App.Local.config adıyla kopyalayın ve değeri
+	kendi bilgisayarınıza göre düzenleyin. App.Local.config .gitignore'dadır;
+	commit edilmez. Düzenledikten sonra projeyi yeniden derleyin (Rebuild).
+-->
+<appSettings>
+	<!-- Web (QR) projesinin wwwroot\UrunResimleri klasörünün tam yolu. Klasör var olmalıdır. -->
+	<add key="WebResimKlasoru" value="C:\Yol\RestoranProjesi\wwwroot\UrunResimleri"/>
+</appSettings>
