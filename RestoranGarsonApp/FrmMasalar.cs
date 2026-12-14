@@ -90,7 +90,7 @@ namespace RestoranGarsonApp
                                 masaButonu.Text =
                                     masaNo +
                                     Environment.NewLine +
-                                    durum.ToUpper();
+                                    MasaDurumYazisi(durum);
 
                                 masaButonu.Tag =
                                     masaId;
@@ -146,6 +146,29 @@ namespace RestoranGarsonApp
                     "Hata",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+            }
+        }
+
+        // =====================================================
+        // MASA DURUM YAZISI (yalnızca ekranda görünen metin)
+        // =====================================================
+        // Veritabanındaki değer 'bos' olarak kalır; ToUpper() "BOS"
+        // üretir, Türkçe "BOŞ" için ayrı eşleme gerekir. Diğer
+        // durumlar eskisi gibi ToUpper() ile gösterilir.
+        // MasaButonu_Click bu yazıyı ToLower() ile okur: "BOŞ" ->
+        // "boş" olur, "dolu"/"rezerve" ile eşleşmez ve eskiden
+        // "bos" için olduğu gibi boş masa akışına düşer.
+
+        private static string MasaDurumYazisi(
+            string durum)
+        {
+            switch (durum)
+            {
+                case "bos":
+                    return "BOŞ";
+
+                default:
+                    return durum.ToUpper();
             }
         }
 
