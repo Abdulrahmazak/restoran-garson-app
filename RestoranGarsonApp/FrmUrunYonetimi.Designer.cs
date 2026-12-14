@@ -87,7 +87,7 @@
             this.btnSil.Name = "btnSil";
             this.btnSil.Size = new System.Drawing.Size(121, 32);
             this.btnSil.TabIndex = 1;
-            this.btnSil.Text = "Sil";
+            this.btnSil.Text = "Kaldır";
             this.btnSil.UseVisualStyleBackColor = false;
             this.btnSil.Click += new System.EventHandler(this.btnSil_Click);
             // 

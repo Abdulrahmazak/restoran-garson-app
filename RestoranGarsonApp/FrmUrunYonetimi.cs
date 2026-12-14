@@ -136,12 +136,23 @@ namespace RestoranGarsonApp
             }
         }
 
+        // =====================================================
+        // ÜRÜNÜ MENÜDEN KALDIR (soft delete)
+        // =====================================================
+        // Ürün satırı silinmez, urunler.aktif = 0 yapılır.
+        // siparis_detay kayıtları ürüne referans verdiği için
+        // gerçek DELETE eski siparişleri bozar veya hata verir.
+        // Pasif ürün web QR menüsünde ve masaüstü sipariş
+        // ekranında listelenmez (ikisi de aktif = 1 filtreler);
+        // eski siparişler ürün adını göstermeye devam eder.
+        // Tekrar menüye almak: Güncelle ekranındaki "Aktif" kutusu.
+
         private void btnSil_Click(object sender, EventArgs e)
         {
             if (dgvUrunler.SelectedRows.Count == 0)
             {
                 MessageBox.Show(
-                    "Lütfen silmek istediğiniz ürünü seçiniz.",
+                    "Lütfen menüden kaldırmak istediğiniz ürünü seçiniz.",
                     "Uyarı",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -156,8 +167,13 @@ namespace RestoranGarsonApp
                 .Cells["Ürün Adı"].Value.ToString();
 
             DialogResult sonuc = MessageBox.Show(
-                "\"" + urunAdi + "\" adlı ürünü silmek istediğinize emin misiniz?",
-                "Silme Onayı",
+                "\"" + urunAdi + "\" adlı ürün menüden kaldırılsın mı?\n\n" +
+                "Ürün silinmez, pasife alınır: web QR menüsünde ve " +
+                "sipariş ekranında artık görünmez. Geçmiş siparişlerde " +
+                "ürün adı görünmeye devam eder.\n\n" +
+                "Tekrar menüye almak için ürünü Güncelle ekranında " +
+                "\"Aktif\" olarak işaretleyin.",
+                "Menüden Kaldırma Onayı",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
 
@@ -173,8 +189,9 @@ namespace RestoranGarsonApp
                     baglanti.Open();
 
                     string sorgu = @"
-                DELETE FROM urunler
-                WHERE urun_id = @urun_id";
+                        UPDATE urunler
+                        SET aktif = 0
+                        WHERE urun_id = @urun_id";
 
                     using (SqlCommand komut = new SqlCommand(sorgu, baglanti))
                     {
@@ -185,7 +202,7 @@ namespace RestoranGarsonApp
                         if (etkilenenSatir > 0)
                         {
                             MessageBox.Show(
-                                "Ürün başarıyla silindi.",
+                                "\"" + urunAdi + "\" menüden kaldırıldı (pasife alındı).",
                                 "Başarılı",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Information);
@@ -195,7 +212,7 @@ namespace RestoranGarsonApp
                         else
                         {
                             MessageBox.Show(
-                                "Ürün silinemedi.",
+                                "Ürün bulunamadı, menüden kaldırılamadı.",
                                 "Hata",
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Error);
@@ -206,7 +223,7 @@ namespace RestoranGarsonApp
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Ürün silinirken hata oluştu:\n\n" + ex.Message,
+                    "Ürün menüden kaldırılırken hata oluştu:\n\n" + ex.Message,
                     "Hata",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
