@@ -66,6 +66,9 @@ namespace RestoranGarsonApp
             dgvPersonel.SelectionChanged += (s, e) => DugmeleriGuncelle();
             Controls.Add(dgvPersonel);
 
+            Button btnYeni = YeniDugme("YENİ PERSONEL", 20, Color.SeaGreen);
+            btnYeni.Click += Yeni_Click;
+
             Button btnKapat = YeniDugme("KAPAT", 620, Color.DimGray);
             btnKapat.DialogResult = DialogResult.Cancel;
             CancelButton = btnKapat;
@@ -174,6 +177,25 @@ namespace RestoranGarsonApp
 
         private void DugmeleriGuncelle()
         {
+        }
+
+        // =====================================================
+        // YENİ PERSONEL
+        // =====================================================
+
+        private void Yeni_Click(
+            object sender,
+            EventArgs e)
+        {
+            using (FrmPersonelDuzenle frm =
+                new FrmPersonelDuzenle())
+            {
+                frm.ShowDialog(this);
+            }
+
+            // Eklenmese de liste güncel kalsın (ör. yetki değiştiyse
+            // Yenile pencereyi kapatır).
+            Yenile(SeciliPersonel()?.PersonelId);
         }
 
         // =====================================================
