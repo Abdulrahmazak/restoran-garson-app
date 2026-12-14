@@ -57,7 +57,18 @@ RestoranGarsonApp\bin\Debug\RestoranGarsonApp.exe dosyasını çalıştırın
 
 ## Veritabanı betikleri (`Database/`)
 
-**İlk şema bu depoda yok.** Uygulamanın kullandığı `personel`, `masalar`, `masa_oturumlari`, `siparisler`, `siparis_detay`, `urunler` ve `kategoriler` tablolarını ilk kez oluşturan bir betik yoktur. Buradaki betikler var olan bir şemayı değiştirir.
+İlk şema `Database/sema.sql` dosyasındadır: `personel`, `masalar`, `masa_oturumlari`, `siparisler`, `siparis_detay`, `urunler`, `kategoriler` ve `odemeler` tablolarını oluşturur. Diğer betikler, `sema.sql`'den önce kurulmuş eski bir veritabanını güncellemek içindir.
+
+### Yeni makinede veritabanı kurulumu
+
+1. SQL Server'da boş bir `RestoranProje` veritabanı oluşturun (SSMS > New Database veya `CREATE DATABASE RestoranProje;`). Dosya konumu ve ayarlar sunucunun varsayılanı kalabilir.
+2. `Database/sema.sql` betiğini bu veritabanında bir kez çalıştırın. Betik 8 tabloyu, indeksleri, varsayılan değerleri, yabancı anahtarları ve CHECK kısıtlarını oluşturur. Veri eklemez. Veritabanı `RestoranProje` değilse veya içinde tablo varsa hiçbir şey yapmadan durur.
+3. `sema.sql` aşağıdaki betiklerin değişikliklerini **zaten içerir**; yeni kurulumda çalıştırmanız gerekmez: `odemeler.sql`, `k2_sifre_hash.sql`, `k7_tek_aktif_oturum.sql`, `siparis_iptal.sql` ve web projesindeki `web_istek_kimligi.sql`, `web_indeksler.sql`. Hepsi "yoksa ekle" biçiminde yazıldığı için yanlışlıkla çalıştırılırsa yalnızca "zaten var" mesajı verir, hiçbir şeyi değiştirmez.
+4. İlk yönetici: `personel` tablosuna `rol = 'yonetici'` ve `aktif = 1` olan bir satır ekleyin ve `sifre` kolonuna **geçici** bir şifre yazın. Ardından hemen `SifreGecisAraci.exe --onayla` çalıştırın: araç şifreyi hash'ler ve `sifre` kolonundaki düz metni siler (NULL yapar).
+   > **Uyarı:** Düz metin şifre veritabanında yalnızca bu iki adım arasında durur; aracı ekledikten hemen sonra çalıştırın ve `sifre` kolonunun NULL olduğunu kontrol edin. Geçici şifreyi hiçbir yere (betik, depo, not) kaydetmeyin ve **ilk girişte "Şifremi Değiştir" ile hemen değiştirin.**
+5. Masa (`masalar`) ve kategori (`kategoriler`) tanımları uygulamadan yönetilmediği için bunları veritabanına elle ekleyin. Ürünler uygulamadaki Ürün Yönetimi'nden eklenir.
+
+### Eski veritabanını güncelleme
 
 Ben betikleri **SSMS'te, önce veritabanı yedeği alıp elle** çalıştırıyorum. Her betik tek transaction içinde çalışır ve tekrar çalıştırıldığında zaten yapılmış adımları atlar. Önerilen sıra:
 
@@ -108,7 +119,7 @@ RestoranGarsonApp/             WinForms uygulaması
     UygulamaAyarlari.cs        appSettings okuma, ürün resim klasörleri
   App.Local.config.example     Yerel ayar dosyası örneği (App.Local.config git'e girmez)
 Araclar/SifreGecisAraci/       Düz metin -> hash geçiş aracı
-Database/                      Şema değişikliği betikleri
+Database/                      Başlangıç şeması (sema.sql) ve şema değişikliği betikleri
 ```
 
 ## Güvenlik notları
@@ -127,6 +138,6 @@ Database/                      Şema değişikliği betikleri
 - Yalnızca nakit ödeme var; kart ödemesi için `CK_odemeler_odeme_yontemi` kısıtı da genişletilmeli.
 - `kasiyer` ve `mutfak` rolleri için giriş ve ekran yok.
 - Masa, kategori ve rezervasyon tanımları uygulamadan yönetilmiyor.
-- İlk şema ve örnek veri betiği depoda yok.
+- Örnek veri betiği depoda yok (ilk yönetici, masa ve kategoriler elle eklenir; bkz. Yeni makinede veritabanı kurulumu).
 - Otomatik test projesi yok.
 - İsteğe bağlı son adım: geçiş tamamlandıktan sonra `personel.sifre` kolonu kaldırılabilir (`k2_sifre_hash.sql` sonundaki nota bakın). Kaldırılırsa geçiş aracı artık kullanılamaz.
