@@ -1074,8 +1074,15 @@ namespace RestoranGarsonApp
                 " hesabı kapatılamaz.\n\n" +
                 "Bu masada henüz tamamlanmamış siparişler var:\n\n" +
                 acikSiparisler +
-                "\nSiparişleri servis edin, QR siparişlerini " +
-                "onaylayın veya reddedin, ardından tekrar deneyin.",
+                "\nHesabı kapatmak için her açık sipariş için " +
+                "şunlardan birini yapın:\n\n" +
+                "• Siparişi tamamlayıp servis edin " +
+                "(QR siparişini önce onaylayın), ya da\n" +
+                "• Yetkiniz varsa siparişi iptal edin: Aktif " +
+                "Siparişler ekranında \"İPTAL ET\", QR " +
+                "Siparişleri ekranında \"REDDET\".\n\n" +
+                "İptal edilen siparişler hesaba dahil edilmez. " +
+                "Ardından tekrar deneyin.",
                 "Açık Sipariş Var",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
