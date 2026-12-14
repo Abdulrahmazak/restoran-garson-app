@@ -6,16 +6,24 @@ using RestoranGarsonApp.Yardimcilar;
 namespace RestoranGarsonApp
 {
     // =========================================================
-    // PERSONEL EKLE
+    // PERSONEL EKLE / DÜZENLE
     // =========================================================
+    // Ekleme: ad soyad, kullanıcı adı, rol, şifre + tekrar.
+    // Düzenleme: yalnızca ad soyad ve rol; kullanıcı adı
+    // değiştirilemez, şifre alanları yoktur (şifre için
+    // "Şifre Sıfırla").
     // Girişler PersonelKurallari ile doğrulanır; kayıt
-    // PersonelIslemleri ile yapılır (yetki veritabanından).
+    // PersonelIslemleri ile yapılır (yetki ve yönetici koruma
+    // kuralı veritabanında, transaction içinde).
     // Şifre yalnızca hash hesabına parametre olarak gider;
     // pencere kapanınca şifre kutuları temizlenir.
     // =========================================================
 
     public class FrmPersonelDuzenle : Form
     {
+        // null ise ekleme modu.
+        private readonly PersonelBilgisi duzenlenen;
+
         private readonly TextBox txtAdSoyad;
         private readonly TextBox txtKullaniciAdi;
         private readonly ComboBox cmbRol;
@@ -27,9 +35,26 @@ namespace RestoranGarsonApp
 
         private int y = 20;
 
-        public FrmPersonelDuzenle()
+        private bool DuzenlemeModu
         {
-            Text = "Yeni Personel";
+            get { return duzenlenen != null; }
+        }
+
+        public FrmPersonelDuzenle()
+            : this(null)
+        {
+        }
+
+        public FrmPersonelDuzenle(
+            PersonelBilgisi duzenlenen)
+        {
+            this.duzenlenen = duzenlenen;
+
+            bool kendisi =
+                DuzenlemeModu &&
+                duzenlenen.PersonelId == Oturum.PersonelId;
+
+            Text = DuzenlemeModu ? "Personeli Düzenle" : "Yeni Personel";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -40,7 +65,7 @@ namespace RestoranGarsonApp
             Font = new Font("Segoe UI", 10);
 
             Label baslik = Etiket(
-                "YENİ PERSONEL",
+                DuzenlemeModu ? "PERSONELİ DÜZENLE" : "YENİ PERSONEL",
                 new Font("Segoe UI", 14, FontStyle.Bold));
             baslik.ForeColor = Color.FromArgb(201, 168, 76);
             y += 45;
@@ -53,11 +78,22 @@ namespace RestoranGarsonApp
             y += 25;
             txtKullaniciAdi = Kutu(PersonelKurallari.KullaniciAdiAzamiUzunluk);
             y -= 8;
+
+            if (DuzenlemeModu)
+            {
+                txtAdSoyad.Text = duzenlenen.AdSoyad;
+                txtKullaniciAdi.Text = duzenlenen.KullaniciAdi;
+                txtKullaniciAdi.ReadOnly = true;
+                txtKullaniciAdi.TabStop = false;
+            }
+
             Etiket(
-                "a-z, 0-9, nokta (.) ve alt çizgi (_); " +
-                PersonelKurallari.KullaniciAdiAsgariUzunluk + "-" +
-                PersonelKurallari.KullaniciAdiAzamiUzunluk + " karakter. " +
-                "Sonradan değiştirilemez.",
+                DuzenlemeModu
+                    ? "Kullanıcı adı değiştirilemez."
+                    : "a-z, 0-9, nokta (.) ve alt çizgi (_); " +
+                      PersonelKurallari.KullaniciAdiAsgariUzunluk + "-" +
+                      PersonelKurallari.KullaniciAdiAzamiUzunluk + " karakter. " +
+                      "Sonradan değiştirilemez.",
                 new Font("Segoe UI", 8)).ForeColor = Color.Silver;
             y += 25;
 
@@ -73,9 +109,23 @@ namespace RestoranGarsonApp
             {
                 cmbRol.Items.Add(Roller.GorunenAd(rol));
             }
-            cmbRol.SelectedIndex = Array.IndexOf(Roller.Tumu, Roller.Garson);
+            cmbRol.SelectedIndex =
+                Array.IndexOf(
+                    Roller.Tumu,
+                    DuzenlemeModu ? duzenlenen.Rol : Roller.Garson);
             cmbRol.SelectedIndexChanged += (s, e) => RolNotunuGuncelle();
             Controls.Add(cmbRol);
+
+            // Kendi rolünü düşüremez (veritabanında da kontrol edilir).
+            cmbRol.Enabled = !kendisi;
+
+            if (kendisi)
+            {
+                Etiket(
+                    "Kendi rolünüzü değiştiremezsiniz.",
+                    new Font("Segoe UI", 8)).Location = new Point(230, y + 4);
+            }
+
             y += 32;
 
             lblRolNotu = Etiket(
@@ -85,22 +135,25 @@ namespace RestoranGarsonApp
             lblRolNotu.ForeColor = Color.Goldenrod;
             y += 25;
 
-            Etiket(
-                "Şifre (en az " + PersonelKurallari.SifreAsgariUzunluk +
-                " karakter):",
-                Font);
-            y += 25;
-            txtSifre = SifreKutusu();
+            if (!DuzenlemeModu)
+            {
+                Etiket(
+                    "Şifre (en az " + PersonelKurallari.SifreAsgariUzunluk +
+                    " karakter):",
+                    Font);
+                y += 25;
+                txtSifre = SifreKutusu();
 
-            Etiket("Şifre tekrar:", Font);
-            y += 25;
-            txtSifreTekrar = SifreKutusu();
+                Etiket("Şifre tekrar:", Font);
+                y += 25;
+                txtSifreTekrar = SifreKutusu();
+            }
 
             lblHata = Etiket("", new Font("Segoe UI", 9));
             lblHata.ForeColor = Color.IndianRed;
             lblHata.AutoSize = false;
-            lblHata.Size = new Size(400, 40);
-            y += 45;
+            lblHata.Size = new Size(400, 60);
+            y += 65;
 
             btnKaydet = new Button
             {
@@ -155,6 +208,22 @@ namespace RestoranGarsonApp
                 return;
             }
 
+            string rol = SecilenRol();
+
+            if (rol == null)
+            {
+                lblHata.Text = "Rol seçiniz.";
+
+                return;
+            }
+
+            if (DuzenlemeModu)
+            {
+                Guncelle(adSoyad, rol);
+
+                return;
+            }
+
             string kullaniciAdi =
                 PersonelKurallari.KullaniciAdiDogrula(txtKullaniciAdi.Text, out hata);
 
@@ -187,7 +256,7 @@ namespace RestoranGarsonApp
                 sonuc = PersonelIslemleri.Ekle(
                     adSoyad,
                     kullaniciAdi,
-                    SecilenRol(),
+                    rol,
                     txtSifre.Text);
             }
             catch (Exception ex)
@@ -211,6 +280,47 @@ namespace RestoranGarsonApp
             SonucuIsle(
                 sonuc,
                 "\"" + kullaniciAdi + "\" kullanıcı adıyla personel eklendi.");
+        }
+
+        private void Guncelle(
+            string adSoyad,
+            string rol)
+        {
+            lblHata.Text = "";
+
+            PersonelSonucu sonuc;
+
+            try
+            {
+                Cursor = Cursors.WaitCursor;
+                btnKaydet.Enabled = false;
+
+                sonuc = PersonelIslemleri.Guncelle(
+                    duzenlenen.PersonelId,
+                    adSoyad,
+                    rol);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    "Personel güncellenirken hata oluştu, hiçbir değişiklik " +
+                    "kaydedilmedi:\n\n" + ex.Message,
+                    "Hata",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                return;
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+                btnKaydet.Enabled = true;
+            }
+
+            SonucuIsle(
+                sonuc,
+                "\"" + duzenlenen.KullaniciAdi + "\" güncellendi.");
         }
 
         private void SonucuIsle(
@@ -255,23 +365,28 @@ namespace RestoranGarsonApp
         // YARDIMCILAR
         // =====================================================
 
+        // Seçim yoksa null (ör. veritabanında listede olmayan bir rol);
+        // böylece rol sessizce başka bir değere çevrilmez.
         private string SecilenRol()
         {
             return cmbRol.SelectedIndex >= 0
                 ? Roller.Tumu[cmbRol.SelectedIndex]
-                : Roller.Garson;
+                : null;
         }
 
         private void RolNotunuGuncelle()
         {
+            string rol = SecilenRol();
+
             lblRolNotu.Visible =
-                !Roller.GirisYapabilir(SecilenRol());
+                rol != null && !Roller.GirisYapabilir(rol);
         }
 
+        // Düzenleme modunda şifre kutuları yoktur.
         private void SifreKutulariniTemizle()
         {
-            txtSifre.Clear();
-            txtSifreTekrar.Clear();
+            txtSifre?.Clear();
+            txtSifreTekrar?.Clear();
         }
 
         private Label Etiket(

@@ -20,6 +20,8 @@ namespace RestoranGarsonApp
     public class FrmPersonelYonetimi : Form
     {
         private readonly DataGridView dgvPersonel;
+        private readonly Button btnDuzenle;
+        private readonly Button btnAktiflik;
 
         public FrmPersonelYonetimi()
         {
@@ -63,15 +65,32 @@ namespace RestoranGarsonApp
             dgvPersonel.Columns.Add("KullaniciAdi", "Kullanıcı Adı");
             dgvPersonel.Columns.Add("Rol", "Rol");
             dgvPersonel.Columns.Add("Durum", "Durum");
-            dgvPersonel.SelectionChanged += (s, e) => DugmeleriGuncelle();
             Controls.Add(dgvPersonel);
 
             Button btnYeni = YeniDugme("YENİ PERSONEL", 20, Color.SeaGreen);
             btnYeni.Click += Yeni_Click;
 
+            btnDuzenle = YeniDugme("DÜZENLE", 170, Color.SteelBlue);
+            btnDuzenle.Click += Duzenle_Click;
+
+            btnAktiflik = YeniDugme("PASİFE AL", 470, Color.Firebrick);
+            btnAktiflik.Click += Aktiflik_Click;
+
             Button btnKapat = YeniDugme("KAPAT", 620, Color.DimGray);
             btnKapat.DialogResult = DialogResult.Cancel;
             CancelButton = btnKapat;
+
+            // Düğmeler oluşturulduktan sonra bağlanır.
+            dgvPersonel.SelectionChanged += (s, e) => DugmeleriGuncelle();
+            dgvPersonel.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0)
+                {
+                    Duzenle_Click(s, e);
+                }
+            };
+
+            DugmeleriGuncelle();
         }
 
         // =====================================================
@@ -177,6 +196,115 @@ namespace RestoranGarsonApp
 
         private void DugmeleriGuncelle()
         {
+            PersonelBilgisi p = SeciliPersonel();
+
+            btnDuzenle.Enabled = p != null;
+
+            // Kendi hesabını pasife alma düğmesi baştan kapalıdır;
+            // kural veritabanında ayrıca uygulanır.
+            btnAktiflik.Enabled =
+                p != null &&
+                !(p.Aktif && p.PersonelId == Oturum.PersonelId);
+
+            bool pasifeAl = p == null || p.Aktif;
+
+            btnAktiflik.Text = pasifeAl ? "PASİFE AL" : "AKTİF ET";
+            btnAktiflik.BackColor = pasifeAl ? Color.Firebrick : Color.SeaGreen;
+        }
+
+        // =====================================================
+        // DÜZENLE (ad soyad, rol)
+        // =====================================================
+
+        private void Duzenle_Click(
+            object sender,
+            EventArgs e)
+        {
+            PersonelBilgisi p = SeciliPersonel();
+
+            if (p == null)
+            {
+                return;
+            }
+
+            using (FrmPersonelDuzenle frm =
+                new FrmPersonelDuzenle(p))
+            {
+                frm.ShowDialog(this);
+            }
+
+            Yenile(p.PersonelId);
+        }
+
+        // =====================================================
+        // PASİFE AL / AKTİF ET
+        // =====================================================
+        // Gerçek silme yoktur; pasif personel giriş yapamaz.
+
+        private void Aktiflik_Click(
+            object sender,
+            EventArgs e)
+        {
+            PersonelBilgisi p = SeciliPersonel();
+
+            if (p == null)
+            {
+                return;
+            }
+
+            bool yeniAktif = !p.Aktif;
+
+            string soru = yeniAktif
+                ? "\"" + p.AdSoyad + "\" (" + p.KullaniciAdi + ") tekrar " +
+                  "aktif edilsin mi?\n\nPersonel yeniden giriş yapabilir."
+                : "\"" + p.AdSoyad + "\" (" + p.KullaniciAdi + ") pasife " +
+                  "alınsın mı?\n\nPersonel silinmez; geçmiş siparişler ve " +
+                  "ödemeler korunur. Pasif personel giriş yapamaz. Şu an " +
+                  "açık olan oturumu uygulama kapanana kadar sürer.";
+
+            if (MessageBox.Show(
+                    this,
+                    soru,
+                    yeniAktif ? "Aktif Et" : "Pasife Al",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            PersonelSonucu sonuc;
+
+            try
+            {
+                Cursor = Cursors.WaitCursor;
+
+                sonuc = PersonelIslemleri.AktiflikDegistir(
+                    p.PersonelId,
+                    yeniAktif);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    "İşlem sırasında hata oluştu, hiçbir değişiklik " +
+                    "kaydedilmedi:\n\n" + ex.Message,
+                    "Hata",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                return;
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+
+            if (sonuc != PersonelSonucu.Basarili)
+            {
+                SonucuGoster(sonuc);
+            }
+
+            Yenile(p.PersonelId);
         }
 
         // =====================================================
