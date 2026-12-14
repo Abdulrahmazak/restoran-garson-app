@@ -32,11 +32,11 @@
             this.kryptonContextMenu1 = new Krypton.Toolkit.KryptonContextMenu();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.btnCikis = new System.Windows.Forms.Button();
+            this.lblGarson = new System.Windows.Forms.Label();
+            this.lblBaslik = new System.Windows.Forms.Label();
             this.btnUrunYonetimi = new System.Windows.Forms.Button();
             this.btnPersonelYonetimi = new System.Windows.Forms.Button();
             this.btnSifremiDegistir = new System.Windows.Forms.Button();
-            this.lblGarson = new System.Windows.Forms.Label();
-            this.lblBaslik = new System.Windows.Forms.Label();
             this.lblQrBaslik = new System.Windows.Forms.Label();
             this.lblAktifBaslik = new System.Windows.Forms.Label();
             this.lblBosBaslik = new System.Windows.Forms.Label();
@@ -58,6 +58,7 @@
             this.groupBox1.Controls.Add(this.btnCikis);
             this.groupBox1.Controls.Add(this.lblGarson);
             this.groupBox1.Controls.Add(this.lblBaslik);
+            this.groupBox1.Controls.Add(this.btnSifremiDegistir);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Top;
             this.groupBox1.Location = new System.Drawing.Point(0, 0);
             this.groupBox1.Margin = new System.Windows.Forms.Padding(2);
@@ -71,7 +72,7 @@
             // btnCikis
             // 
             this.btnCikis.Font = new System.Drawing.Font("Georgia", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnCikis.Location = new System.Drawing.Point(749, 12);
+            this.btnCikis.Location = new System.Drawing.Point(631, 12);
             this.btnCikis.Name = "btnCikis";
             this.btnCikis.Size = new System.Drawing.Size(151, 46);
             this.btnCikis.TabIndex = 1;
@@ -79,10 +80,30 @@
             this.btnCikis.UseVisualStyleBackColor = true;
             this.btnCikis.Click += new System.EventHandler(this.btnCikis_Click);
             // 
+            // lblGarson
+            // 
+            this.lblGarson.AutoSize = true;
+            this.lblGarson.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblGarson.Location = new System.Drawing.Point(487, 33);
+            this.lblGarson.Name = "lblGarson";
+            this.lblGarson.Size = new System.Drawing.Size(101, 18);
+            this.lblGarson.TabIndex = 0;
+            this.lblGarson.Text = "Garson Ad:";
+            // 
+            // lblBaslik
+            // 
+            this.lblBaslik.AutoSize = true;
+            this.lblBaslik.Font = new System.Drawing.Font("Goudy Stout", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.lblBaslik.Location = new System.Drawing.Point(27, 25);
+            this.lblBaslik.Name = "lblBaslik";
+            this.lblBaslik.Size = new System.Drawing.Size(215, 22);
+            this.lblBaslik.TabIndex = 0;
+            this.lblBaslik.Text = "MAISON DORÉ";
+            // 
             // btnUrunYonetimi
             // 
             this.btnUrunYonetimi.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnUrunYonetimi.Location = new System.Drawing.Point(657, 300);
+            this.btnUrunYonetimi.Location = new System.Drawing.Point(657, 237);
             this.btnUrunYonetimi.Name = "btnUrunYonetimi";
             this.btnUrunYonetimi.Size = new System.Drawing.Size(183, 63);
             this.btnUrunYonetimi.TabIndex = 2;
@@ -93,7 +114,7 @@
             // btnPersonelYonetimi
             // 
             this.btnPersonelYonetimi.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnPersonelYonetimi.Location = new System.Drawing.Point(657, 380);
+            this.btnPersonelYonetimi.Location = new System.Drawing.Point(657, 365);
             this.btnPersonelYonetimi.Name = "btnPersonelYonetimi";
             this.btnPersonelYonetimi.Size = new System.Drawing.Size(183, 63);
             this.btnPersonelYonetimi.TabIndex = 3;
@@ -103,34 +124,14 @@
             // 
             // btnSifremiDegistir
             // 
-            this.btnSifremiDegistir.Font = new System.Drawing.Font("Georgia", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnSifremiDegistir.Location = new System.Drawing.Point(657, 455);
+            this.btnSifremiDegistir.Font = new System.Drawing.Font("Georgia", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSifremiDegistir.Location = new System.Drawing.Point(813, 18);
             this.btnSifremiDegistir.Name = "btnSifremiDegistir";
-            this.btnSifremiDegistir.Size = new System.Drawing.Size(183, 40);
+            this.btnSifremiDegistir.Size = new System.Drawing.Size(126, 40);
             this.btnSifremiDegistir.TabIndex = 4;
-            this.btnSifremiDegistir.Text = "Şifremi Değiştir";
+            this.btnSifremiDegistir.Text = "Şifre değiştir";
             this.btnSifremiDegistir.UseVisualStyleBackColor = true;
             this.btnSifremiDegistir.Click += new System.EventHandler(this.btnSifremiDegistir_Click);
-            // 
-            // lblGarson
-            // 
-            this.lblGarson.AutoSize = true;
-            this.lblGarson.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.lblGarson.Location = new System.Drawing.Point(593, 33);
-            this.lblGarson.Name = "lblGarson";
-            this.lblGarson.Size = new System.Drawing.Size(101, 18);
-            this.lblGarson.TabIndex = 0;
-            this.lblGarson.Text = "Garson Ad:";
-            // 
-            // lblBaslik
-            // 
-            this.lblBaslik.AutoSize = true;
-            this.lblBaslik.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.lblBaslik.Location = new System.Drawing.Point(55, 33);
-            this.lblBaslik.Name = "lblBaslik";
-            this.lblBaslik.Size = new System.Drawing.Size(131, 18);
-            this.lblBaslik.TabIndex = 0;
-            this.lblBaslik.Text = "MAISON DORÉ";
             // 
             // lblQrBaslik
             // 
@@ -277,7 +278,6 @@
             this.Controls.Add(this.btnHesap);
             this.Controls.Add(this.btnUrunYonetimi);
             this.Controls.Add(this.btnPersonelYonetimi);
-            this.Controls.Add(this.btnSifremiDegistir);
             this.Controls.Add(this.btnQrSiparisler);
             this.Controls.Add(this.btnSiparisler);
             this.Controls.Add(this.btnMasalar);
