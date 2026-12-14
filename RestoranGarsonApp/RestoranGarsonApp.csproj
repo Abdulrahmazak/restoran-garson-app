@@ -265,6 +265,8 @@
     <Compile Include="Yardimcilar\FiyatYardimcisi.cs" />
     <Compile Include="Yardimcilar\OdemeHesaplayici.cs" />
     <Compile Include="Yardimcilar\Oturum.cs" />
+    <Compile Include="Yardimcilar\PersonelIslemleri.cs" />
+    <Compile Include="Yardimcilar\PersonelKurallari.cs" />
     <Compile Include="Yardimcilar\SifreHasher.cs" />
     <Compile Include="Yardimcilar\SiparisIptali.cs" />
     <EmbeddedResource Include="DashboardFrm.resx">

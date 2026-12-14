@@ -16,9 +16,50 @@ namespace RestoranGarsonApp.Yardimcilar
 
         public const string Yonetici = "yonetici";
 
+        public const string Kasiyer = "kasiyer";
+
+        public const string Mutfak = "mutfak";
+
+        // CK_personel_rol kısıtındaki değerlerin tamamı, ekranda
+        // gösterilecek sırayla.
+        public static readonly string[] Tumu =
+        {
+            Garson,
+            Yonetici,
+            Kasiyer,
+            Mutfak
+        };
+
         public static bool GirisYapabilir(string rol)
         {
             return rol == Garson || rol == Yonetici;
+        }
+
+        public static bool GecerliMi(string rol)
+        {
+            return Array.IndexOf(Tumu, rol) >= 0;
+        }
+
+        // Yalnızca ekranda gösterilen ad; veritabanına yazılmaz.
+        public static string GorunenAd(string rol)
+        {
+            switch (rol)
+            {
+                case Garson:
+                    return "Garson";
+
+                case Yonetici:
+                    return "Yönetici";
+
+                case Kasiyer:
+                    return "Kasiyer";
+
+                case Mutfak:
+                    return "Mutfak";
+
+                default:
+                    return rol ?? "";
+            }
         }
     }
 
