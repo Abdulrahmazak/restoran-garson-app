@@ -12,7 +12,8 @@ namespace RestoranGarsonApp.Yardimcilar
     // Yetki: Personel listesi ve tüm değişiklikler yalnızca
     // yönetici içindir. Rol, Oturum.Rol'e güvenilmeden her
     // işlemde veritabanından yeniden okunur (SiparisIptali ile
-    // aynı yaklaşım). "Şifremi Değiştir" her aktif personele açıktır.
+    // aynı yaklaşım). Şifreleri yalnızca yönetici değiştirir:
+    // "Şifremi Değiştir" de yalnızca aktif yöneticiye açıktır.
     //
     // Yarış durumu: Yazan her işlem, transaction'ın ilk adımında
     // aktif yönetici satırlarını UPDLOCK + HOLDLOCK ile kilitler.
@@ -359,8 +360,12 @@ namespace RestoranGarsonApp.Yardimcilar
         }
 
         // -------------------------------------------------
-        // ŞİFREMİ DEĞİŞTİR (giriş yapan personel, kendisi için)
+        // ŞİFREMİ DEĞİŞTİR (giriş yapan yönetici, kendisi için)
         // -------------------------------------------------
+        // Yalnızca aktif yönetici. Rol, transaction içinde aktif
+        // yönetici satırları kilitlenerek veritabanından yeniden
+        // okunur; işlemi yapan aktif yönetici değilse Yetkisiz döner
+        // ve hiçbir şey yazılmaz.
         // Eski şifre kayıtlı hash ile doğrulanır. Güncelleme, okunan
         // hash hâlâ aynıysa yapılır; arada şifre değiştiyse Cakisma.
 
@@ -375,7 +380,9 @@ namespace RestoranGarsonApp.Yardimcilar
                 throw new ArgumentException("Şifre geçersiz.");
             }
 
-            if (!Oturum.Acik)
+            // Oturumdaki rol yalnızca ön kontrol; asıl kontrol
+            // aşağıda transaction içindedir.
+            if (!Oturum.YoneticiMi)
             {
                 return PersonelSonucu.Yetkisiz;
             }
@@ -454,6 +461,13 @@ namespace RestoranGarsonApp.Yardimcilar
 
             return TransactionIcinde((baglanti, transaction) =>
             {
+                // Rol veritabanından yeniden okunur; kilit commit'e
+                // kadar tutulur, arada rol veya aktiflik değişemez.
+                if (AktifYoneticileriKilitle(baglanti, transaction) == null)
+                {
+                    return PersonelSonucu.Yetkisiz;
+                }
+
                 using (SqlCommand komut =
                     new SqlCommand(
                         SifreGuncelleSorgusu(baglanti, transaction) +

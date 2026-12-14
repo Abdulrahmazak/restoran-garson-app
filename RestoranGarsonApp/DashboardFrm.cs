@@ -53,6 +53,11 @@ namespace RestoranGarsonApp
             btnPersonelYonetimi.Visible =
                 Oturum.YoneticiMi;
 
+            // Şifreleri yalnızca yönetici değiştirir: Şifremi Değiştir
+            // de yalnızca yöneticiye görünür.
+            btnSifremiDegistir.Visible =
+                Oturum.YoneticiMi;
+
             SayilariGetir();
         }
 
@@ -249,13 +254,21 @@ namespace RestoranGarsonApp
         // =====================================================
         // ŞİFREMİ DEĞİŞTİR - BUTTON
         // =====================================================
-        // Giriş yapan her personel kendi şifresini, mevcut şifresini
-        // doğrulayarak değiştirebilir.
+        // Yalnızca yönetici, kendi şifresini mevcut şifresini
+        // doğrulayarak değiştirir. Personel Yönetimi ile aynı: düğme
+        // diğer roller için gizlidir; burada ve FrmSifreBelirle
+        // açılırken de kontrol edilir. Kayıt sırasında rol ayrıca
+        // veritabanından yeniden okunur.
 
         private void btnSifremiDegistir_Click(
             object sender,
             EventArgs e)
         {
+            if (!Yetki.YoneticiMiKontrolEt(this))
+            {
+                return;
+            }
+
             using (FrmSifreBelirle frm =
                 new FrmSifreBelirle())
             {

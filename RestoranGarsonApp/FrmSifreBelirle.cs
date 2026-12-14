@@ -8,11 +8,12 @@ namespace RestoranGarsonApp
     // =========================================================
     // ŞİFRE BELİRLE
     // =========================================================
-    // İki kullanım:
+    // Şifreleri yalnızca yönetici değiştirir; form her iki modda
+    // da yalnızca yöneticiye açılır. İki kullanım:
     //  - Şifre Sıfırla (hedef verilir): yönetici, seçilen personele
     //    yeni şifre belirler; eski şifre sorulmaz, kendi hesabı için
     //    kullanılamaz.
-    //  - Şifremi Değiştir (hedef null): giriş yapan personel kendi
+    //  - Şifremi Değiştir (hedef null): giriş yapan yönetici kendi
     //    şifresini, mevcut şifresini doğrulayarak değiştirir.
     // Şifre yalnızca hash hesabına parametre olarak gider; mesaja
     // veya loga yazılmaz. Pencere kapanınca kutular temizlenir.
@@ -72,6 +73,20 @@ namespace RestoranGarsonApp
                 Font).ForeColor = Color.Silver;
             y += 35;
 
+            if (!KendiModu)
+            {
+                Label not = Etiket(
+                    "Not: Yeni şifreyi personele güvenli bir şekilde " +
+                    "(yüz yüze, başkalarının göremeyeceği biçimde) iletin. " +
+                    "Personel şifresini kendisi değiştiremez; gerekirse " +
+                    "şifre yine bu ekrandan sıfırlanır.",
+                    new Font("Segoe UI", 9));
+                not.ForeColor = Color.FromArgb(201, 168, 76);
+                not.AutoSize = false;
+                not.Size = new Size(400, 55);
+                y += 60;
+            }
+
             if (KendiModu)
             {
                 Etiket("Mevcut şifre:", Font);
@@ -125,6 +140,26 @@ namespace RestoranGarsonApp
 
             // Pencere nasıl kapanırsa kapansın şifre kutuları boşalır.
             FormClosed += (s, e) => KutulariTemizle();
+        }
+
+        // =====================================================
+        // YETKİ: YALNIZCA YÖNETİCİ
+        // =====================================================
+        // Form Dashboard veya Personel Yönetimi dışında bir yoldan
+        // açılsa da korunur. Kayıtta rol ayrıca veritabanından
+        // yeniden okunur.
+
+        protected override void OnLoad(EventArgs e)
+        {
+            if (!Yetki.YoneticiMiKontrolEt(null))
+            {
+                DialogResult = DialogResult.Cancel;
+                Close();
+
+                return;
+            }
+
+            base.OnLoad(e);
         }
 
         // =====================================================
@@ -227,8 +262,10 @@ namespace RestoranGarsonApp
                 MessageBox.Show(
                     this,
                     KendiModu
-                        ? "Hesabınız pasife alınmış veya bulunamadı; " +
-                          "şifre değiştirilemedi."
+                        ? "Şifre değiştirilemedi: şifreleri yalnızca aktif " +
+                          "yönetici değiştirebilir. Yönetici rolünüz " +
+                          "kaldırılmış veya hesabınız pasife alınmış " +
+                          "olabilir. Hiçbir değişiklik kaydedilmedi."
                         : PersonelKurallari.SonucMesaji(sonuc),
                     "Yetkisiz",
                     MessageBoxButtons.OK,
