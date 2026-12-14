@@ -21,6 +21,7 @@ namespace RestoranGarsonApp
     {
         private readonly DataGridView dgvPersonel;
         private readonly Button btnDuzenle;
+        private readonly Button btnSifreSifirla;
         private readonly Button btnAktiflik;
 
         public FrmPersonelYonetimi()
@@ -72,6 +73,9 @@ namespace RestoranGarsonApp
 
             btnDuzenle = YeniDugme("DÜZENLE", 170, Color.SteelBlue);
             btnDuzenle.Click += Duzenle_Click;
+
+            btnSifreSifirla = YeniDugme("ŞİFRE SIFIRLA", 320, Color.DarkGoldenrod);
+            btnSifreSifirla.Click += SifreSifirla_Click;
 
             btnAktiflik = YeniDugme("PASİFE AL", 470, Color.Firebrick);
             btnAktiflik.Click += Aktiflik_Click;
@@ -200,6 +204,12 @@ namespace RestoranGarsonApp
 
             btnDuzenle.Enabled = p != null;
 
+            // Kendi şifresi için "Şifremi Değiştir" kullanılır
+            // (eski şifre doğrulanarak).
+            btnSifreSifirla.Enabled =
+                p != null &&
+                p.PersonelId != Oturum.PersonelId;
+
             // Kendi hesabını pasife alma düğmesi baştan kapalıdır;
             // kural veritabanında ayrıca uygulanır.
             btnAktiflik.Enabled =
@@ -234,6 +244,43 @@ namespace RestoranGarsonApp
             }
 
             Yenile(p.PersonelId);
+        }
+
+        // =====================================================
+        // ŞİFRE SIFIRLA
+        // =====================================================
+
+        private void SifreSifirla_Click(
+            object sender,
+            EventArgs e)
+        {
+            PersonelBilgisi p = SeciliPersonel();
+
+            if (p == null)
+            {
+                return;
+            }
+
+            if (p.PersonelId == Oturum.PersonelId)
+            {
+                SonucuGoster(PersonelSonucu.KendiHesabi);
+
+                return;
+            }
+
+            DialogResult sonuc;
+
+            using (FrmSifreBelirle frm =
+                new FrmSifreBelirle(p))
+            {
+                sonuc = frm.ShowDialog(this);
+            }
+
+            // Yetki kaybı veya personel silinmişse liste güncellensin.
+            if (sonuc != DialogResult.OK)
+            {
+                Yenile(p.PersonelId);
+            }
         }
 
         // =====================================================

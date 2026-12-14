@@ -218,6 +218,9 @@
     <Compile Include="FrmPersonelYonetimi.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FrmSifreBelirle.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FrmOdeme.cs">
       <SubType>Form</SubType>
     </Compile>
