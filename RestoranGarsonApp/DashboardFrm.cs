@@ -49,6 +49,10 @@ namespace RestoranGarsonApp
             btnUrunYonetimi.Visible =
                 Oturum.YoneticiMi;
 
+            // Personel Yönetimi de yalnızca yöneticiye görünür.
+            btnPersonelYonetimi.Visible =
+                Oturum.YoneticiMi;
+
             SayilariGetir();
         }
 
@@ -217,6 +221,29 @@ namespace RestoranGarsonApp
             }
 
             SayilariGetir();
+        }
+
+        // =====================================================
+        // PERSONEL YÖNETİMİ - BUTTON
+        // =====================================================
+        // Ürün Yönetimi ile aynı: düğme garson için gizlidir; burada
+        // ve FrmPersonelYonetimi açılırken de kontrol edilir. Her
+        // okuma/yazma ayrıca rolü veritabanından yeniden okur.
+
+        private void btnPersonelYonetimi_Click(
+            object sender,
+            EventArgs e)
+        {
+            if (!Yetki.YoneticiMiKontrolEt(this))
+            {
+                return;
+            }
+
+            using (FrmPersonelYonetimi frm =
+                new FrmPersonelYonetimi())
+            {
+                frm.ShowDialog(this);
+            }
         }
 
         // =====================================================

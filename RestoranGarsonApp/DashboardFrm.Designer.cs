@@ -33,6 +33,7 @@
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.btnCikis = new System.Windows.Forms.Button();
             this.btnUrunYonetimi = new System.Windows.Forms.Button();
+            this.btnPersonelYonetimi = new System.Windows.Forms.Button();
             this.lblGarson = new System.Windows.Forms.Label();
             this.lblBaslik = new System.Windows.Forms.Label();
             this.lblQrBaslik = new System.Windows.Forms.Label();
@@ -87,6 +88,17 @@
             this.btnUrunYonetimi.Text = "Ürün Yönetimi";
             this.btnUrunYonetimi.UseVisualStyleBackColor = true;
             this.btnUrunYonetimi.Click += new System.EventHandler(this.btnUrunYonetimi_Click);
+            // 
+            // btnPersonelYonetimi
+            // 
+            this.btnPersonelYonetimi.Font = new System.Drawing.Font("Georgia", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnPersonelYonetimi.Location = new System.Drawing.Point(657, 380);
+            this.btnPersonelYonetimi.Name = "btnPersonelYonetimi";
+            this.btnPersonelYonetimi.Size = new System.Drawing.Size(183, 63);
+            this.btnPersonelYonetimi.TabIndex = 3;
+            this.btnPersonelYonetimi.Text = "Personel Yönetimi";
+            this.btnPersonelYonetimi.UseVisualStyleBackColor = true;
+            this.btnPersonelYonetimi.Click += new System.EventHandler(this.btnPersonelYonetimi_Click);
             // 
             // lblGarson
             // 
@@ -252,6 +264,7 @@
             this.ClientSize = new System.Drawing.Size(975, 524);
             this.Controls.Add(this.btnHesap);
             this.Controls.Add(this.btnUrunYonetimi);
+            this.Controls.Add(this.btnPersonelYonetimi);
             this.Controls.Add(this.btnQrSiparisler);
             this.Controls.Add(this.btnSiparisler);
             this.Controls.Add(this.btnMasalar);
@@ -285,6 +298,7 @@
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.Button btnCikis;
         private System.Windows.Forms.Button btnUrunYonetimi;
+        private System.Windows.Forms.Button btnPersonelYonetimi;
         private System.Windows.Forms.Label lblGarson;
         private System.Windows.Forms.Label lblBaslik;
         private System.Windows.Forms.Label lblQrBaslik;

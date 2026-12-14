@@ -209,6 +209,52 @@ namespace RestoranGarsonApp.Yardimcilar
         }
 
         // -------------------------------------------------
+        // SONUÇ MESAJI (ekranda gösterilen metin)
+        // -------------------------------------------------
+
+        public static string SonucMesaji(
+            PersonelSonucu sonuc)
+        {
+            switch (sonuc)
+            {
+                case PersonelSonucu.Basarili:
+                    return "İşlem tamamlandı.";
+
+                case PersonelSonucu.Yetkisiz:
+                    return "Bu işlem için yetkiniz yok. Yönetici rolünüz " +
+                           "veya hesabınızın durumu değişmiş olabilir.";
+
+                case PersonelSonucu.PersonelBulunamadi:
+                    return "Personel bulunamadı. Listeyi yenileyin.";
+
+                case PersonelSonucu.KullaniciAdiAlinmis:
+                    return "Bu kullanıcı adı alınmış. Başka bir " +
+                           "kullanıcı adı seçin.";
+
+                case PersonelSonucu.KendiHesabi:
+                    return "Kendi hesabınızı pasife alamaz, rolünüzü " +
+                           "düşüremez ve şifrenizi buradan sıfırlayamazsınız. " +
+                           "Kendi şifreniz için ana sayfadaki \"Şifremi " +
+                           "Değiştir\" düğmesini kullanın.";
+
+                case PersonelSonucu.SonAktifYonetici:
+                    return "Sistemdeki son aktif yönetici pasife alınamaz " +
+                           "ve rolü düşürülemez. Önce başka bir personeli " +
+                           "aktif yönetici yapın.";
+
+                case PersonelSonucu.EskiSifreHatali:
+                    return "Mevcut şifre hatalı.";
+
+                case PersonelSonucu.Cakisma:
+                    return "İşlem başka bir değişiklikle çakıştı. " +
+                           "Lütfen tekrar deneyin.";
+
+                default:
+                    return "İşlem tamamlanamadı.";
+            }
+        }
+
+        // -------------------------------------------------
         // YÖNETİCİ KORUMA KURALI
         // -------------------------------------------------
         // Bir personelin aktifliği veya rolü değişirken:
